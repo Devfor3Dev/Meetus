@@ -9,8 +9,7 @@ import 'typography.dart';
 /// On pourra changer si c'est pas convenable
 abstract final class AppTheme {
   static ThemeData dark() {
-    const scheme = ColorScheme(
-      brightness: Brightness.dark,
+    final scheme = ColorScheme.dark(
       primary: Palette.flame,
       onPrimary: Palette.darkBackground,
       secondary: Palette.superLike,
@@ -31,13 +30,12 @@ abstract final class AppTheme {
   }
 
   static ThemeData light() {
-    const scheme = ColorScheme(
-      brightness: Brightness.light,
+    final scheme = ColorScheme.light(
       primary: Palette.lightPrimary,
       onPrimary: Colors.white,
       secondary: Palette.superLike,
       onSecondary: Colors.white,
-      error: Color(0xFFB00020),
+      error: const Color(0xFFB00020),
       onError: Colors.white,
       surface: Palette.lightSurface,
       onSurface: Palette.lightText,
