@@ -4,13 +4,11 @@ import './loveline_colors.dart';
 import 'palette.dart';
 import 'typography.dart';
 
-/// Thèmes clair et sombre. Le sombre est comme sur  les maquettes, le clair c'est
-/// la même chose mais sur un fond rosé très pâle plutôt que du blanc pur, pour
-/// On pourra changer si c'est pas convenable
+/// Thèmes clair et sombre. Le sombre est comme sur les maquettes, le clair c'est
+/// la même chose mais sur un fond rosé très pâle plutôt que du blanc pur.
 abstract final class AppTheme {
   static ThemeData dark() {
-    const scheme = ColorScheme(
-      brightness: Brightness.dark,
+    final scheme = const ColorScheme.dark(
       primary: Palette.flame,
       onPrimary: Palette.darkBackground,
       secondary: Palette.superLike,
@@ -19,8 +17,7 @@ abstract final class AppTheme {
       onError: Palette.darkBackground,
       surface: Palette.darkSurface,
       onSurface: Palette.darkText,
-      outline: Palette.darkOutline,
-    );
+    ).copyWith(outline: Palette.darkOutline);
     return _build(
       scheme: scheme,
       background: Palette.darkBackground,
@@ -31,8 +28,7 @@ abstract final class AppTheme {
   }
 
   static ThemeData light() {
-    const scheme = ColorScheme(
-      brightness: Brightness.light,
+    final scheme = const ColorScheme.light(
       primary: Palette.lightPrimary,
       onPrimary: Colors.white,
       secondary: Palette.superLike,
@@ -41,8 +37,7 @@ abstract final class AppTheme {
       onError: Colors.white,
       surface: Palette.lightSurface,
       onSurface: Palette.lightText,
-      outline: Palette.lightOutline,
-    );
+    ).copyWith(outline: Palette.lightOutline);
     return _build(
       scheme: scheme,
       background: Palette.lightBackground,
