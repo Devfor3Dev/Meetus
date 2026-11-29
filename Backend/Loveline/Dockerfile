@@ -4,6 +4,7 @@ ENV PYTHONUNBUFFERED=1
 
 RUN apt-get update && \
     apt-get upgrade -y && \
+    apt-get install -y --only-upgrade libzstd1 && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
