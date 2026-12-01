@@ -48,10 +48,10 @@ class _IdentityStepState extends ConsumerState<IdentityStep> {
   String? _messageFor(NameIssue? issue, String field) {
     return switch (issue) {
       null => null,
-      NameIssue.empty => 'Entrez votre $field.',
+      NameIssue.empty => 'Entre ton $field.',
       NameIssue.tooLong => '${PersonName.maxLength} caractères au maximum.',
       NameIssue.invalidCharacters =>
-        'Utilisez uniquement des lettres, des espaces, des apostrophes et des tirets.',
+        'Utilise uniquement des lettres, des espaces, des apostrophes et des tirets.',
     };
   }
 
@@ -79,8 +79,8 @@ class _IdentityStepState extends ConsumerState<IdentityStep> {
     final theme = Theme.of(context);
 
     return AuthStepScaffold(
-      title: 'Comment vous\nappelez-vous\u00a0?',
-      subtitle: 'Ces informations servent à créer votre profil.',
+      title: 'Comment tu\nt’appelles\u00a0?',
+      subtitle: 'Ces informations servent à créer ton profil.',
       onBack: state.socialIdentity ? null : controller.back,
       errorMessage: state.errorMessage,
       footer: Column(

@@ -14,6 +14,12 @@ class LovelineColors extends ThemeExtension<LovelineColors> {
     required this.focusRing,
     required this.superLike,
     required this.online,
+    required this.glowPrimary,
+    required this.glowPrimaryAlpha,
+    required this.glowSecondary,
+    required this.glowSecondaryAlpha,
+    required this.glass,
+    required this.glassBorder,
   });
 
   final LinearGradient cta;
@@ -22,6 +28,18 @@ class LovelineColors extends ThemeExtension<LovelineColors> {
   final Color focusRing;
   final Color superLike;
   final Color online;
+
+  /// Tache principale de la lueur et son opacité au point le plus intense.
+  final Color glowPrimary;
+  final double glowPrimaryAlpha;
+
+  /// Reflet plus clair, plus petit et plus décalé.
+  final Color glowSecondary;
+  final double glowSecondaryAlpha;
+
+  /// Surface translucide posée sur la lueur (cartes, bandeaux) et son contour.
+  final Color glass;
+  final Color glassBorder;
 
   static const LinearGradient _ctaGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -36,6 +54,12 @@ class LovelineColors extends ThemeExtension<LovelineColors> {
     focusRing: Colors.white,
     superLike: Palette.superLike,
     online: Palette.online,
+    glowPrimary: Palette.glowWine,
+    glowPrimaryAlpha: 0.52,
+    glowSecondary: Palette.glowFlame,
+    glowSecondaryAlpha: 0.20,
+    glass: Color(0x0FFFFFFF),
+    glassBorder: Color(0x1AFFFFFF),
   );
 
   static const LovelineColors light = LovelineColors(
@@ -45,6 +69,12 @@ class LovelineColors extends ThemeExtension<LovelineColors> {
     focusRing: Palette.lightText,
     superLike: Palette.superLike,
     online: Palette.online,
+    glowPrimary: Palette.glowLightPrimary,
+    glowPrimaryAlpha: 0.20,
+    glowSecondary: Palette.glowLightSecondary,
+    glowSecondaryAlpha: 0.34,
+    glass: Color(0xB3FFFFFF),
+    glassBorder: Color(0x268C6B77),
   );
 
   @override
@@ -55,6 +85,12 @@ class LovelineColors extends ThemeExtension<LovelineColors> {
     Color? focusRing,
     Color? superLike,
     Color? online,
+    Color? glowPrimary,
+    double? glowPrimaryAlpha,
+    Color? glowSecondary,
+    double? glowSecondaryAlpha,
+    Color? glass,
+    Color? glassBorder,
   }) {
     return LovelineColors(
       cta: cta ?? this.cta,
@@ -63,6 +99,12 @@ class LovelineColors extends ThemeExtension<LovelineColors> {
       focusRing: focusRing ?? this.focusRing,
       superLike: superLike ?? this.superLike,
       online: online ?? this.online,
+      glowPrimary: glowPrimary ?? this.glowPrimary,
+      glowPrimaryAlpha: glowPrimaryAlpha ?? this.glowPrimaryAlpha,
+      glowSecondary: glowSecondary ?? this.glowSecondary,
+      glowSecondaryAlpha: glowSecondaryAlpha ?? this.glowSecondaryAlpha,
+      glass: glass ?? this.glass,
+      glassBorder: glassBorder ?? this.glassBorder,
     );
   }
 
@@ -76,6 +118,13 @@ class LovelineColors extends ThemeExtension<LovelineColors> {
       focusRing: Color.lerp(focusRing, other.focusRing, t) ?? focusRing,
       superLike: Color.lerp(superLike, other.superLike, t) ?? superLike,
       online: Color.lerp(online, other.online, t) ?? online,
+      glowPrimary: Color.lerp(glowPrimary, other.glowPrimary, t) ?? glowPrimary,
+      glowPrimaryAlpha: glowPrimaryAlpha + (other.glowPrimaryAlpha - glowPrimaryAlpha) * t,
+      glowSecondary: Color.lerp(glowSecondary, other.glowSecondary, t) ?? glowSecondary,
+      glowSecondaryAlpha:
+          glowSecondaryAlpha + (other.glowSecondaryAlpha - glowSecondaryAlpha) * t,
+      glass: Color.lerp(glass, other.glass, t) ?? glass,
+      glassBorder: Color.lerp(glassBorder, other.glassBorder, t) ?? glassBorder,
     );
   }
 }

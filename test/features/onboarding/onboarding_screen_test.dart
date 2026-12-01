@@ -18,7 +18,7 @@ void main() {
   testWidgets('affiche la première diapositive au premier lancement', (tester) async {
     await _pumpApp(tester);
 
-    expect(find.textContaining('quantine'), findsOneWidget);
+    expect(find.textContaining('cantine'), findsOneWidget);
     expect(find.text('Continuer'), findsOneWidget);
     expect(find.text('Passer'), findsOneWidget);
   });
@@ -26,7 +26,7 @@ void main() {
   testWidgets('saute l’onboarding s’il a déjà été vu', (tester) async {
     await _pumpApp(tester, seen: true);
 
-    expect(find.textContaining('quantine'), findsNothing);
+    expect(find.textContaining('cantine'), findsNothing);
     expect(find.text(_emailTitle), findsOneWidget);
   });
 
@@ -39,7 +39,7 @@ void main() {
 
     await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Mesdames'), findsOneWidget);
+    expect(find.textContaining('à la fille de jouer'), findsOneWidget);
 
     await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
@@ -79,6 +79,6 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('quantine'), findsOneWidget);
+    expect(find.textContaining('cantine'), findsOneWidget);
   });
 }

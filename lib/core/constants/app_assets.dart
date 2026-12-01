@@ -14,6 +14,20 @@ abstract final class AppAssets {
   static const String googleLogo = 'assets/images/brand/google.png';
   static const String facebookLogo = 'assets/images/brand/facebook.png';
 
+  /// Lotties : dépose `nom.lottie` ou `nom.json` dans `assets/lottie/` (voir LottieAsset).
+  static const String lottieGender = 'boy_and_girl';
+  static const String lottieVideoIcon = 'icon_video';
+  static const String lottiePhotoIcon = 'icon_photo';
+  static const String lottieDocumentIcon = 'icon_document';
+  static const String lottieWelcome = 'welcome';
+
+  /// Icônes de choix du genre : `assets/icons/gender_female.svg|png` et `gender_male.svg|png`.
+  static const String iconGenderFemale = 'gender_female';
+  static const String iconGenderMale = 'gender_male';
+
+  /// Dossier des logos de facultés : `assets/images/faculties/<id>.png|webp|jpg|svg`.
+  static const String facultiesDir = 'assets/images/faculties';
+
   const AppAssets._();
 }
 
@@ -23,6 +37,11 @@ abstract final class AppStorageKeys {
   static const String hasSeenOnboarding = 'has_seen_onboarding';
   static const String secureAuthToken = 'secure_auth_token';
   static const String secureNeedsIdentity = 'secure_needs_identity';
+  static const String secureNeedsProfile = 'secure_needs_profile';
+  static const String secureBirthDate = 'secure_birth_date';
+  static const String profileDraft = 'profile_draft';
+  static const String profileMedia = 'profile_media';
+  static const String lastSyncedAge = 'last_synced_age';
 
   const AppStorageKeys._();
 }

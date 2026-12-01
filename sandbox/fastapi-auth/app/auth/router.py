@@ -14,6 +14,7 @@ from app.auth.schemas import (
     GoogleLoginIn,
     IdentityIn,
     LoginIn,
+    OtpVerifyIn,
     RegisterIn,
     ResendIn,
 )
@@ -69,18 +70,37 @@ def register(
         last_name=payload.last_name,
         password=payload.password,
     )
-    return {"status": "verification_sent"}
+    return {"status": "otp_sent"}
 
 
-@router.post("/resend-verification", status_code=202)
-def resend_verification(
+@router.post("/otp/resend", status_code=202)
+def resend_otp(
     payload: ResendIn,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     sender: EmailSender = Depends(get_email_sender),
 ) -> dict[str, str]:
-    service.resend_verification(db, settings, sender, payload.email)
-    return {"status": "verification_sent"}
+    service.resend_otp(db, settings, sender, payload.email)
+    return {"status": "otp_sent"}
+
+
+@router.post("/otp/verify", response_model=AuthOut)
+def verify_otp(
+    payload: OtpVerifyIn,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> AuthOut:
+    """Contrôle le code reçu par e-mail et ouvre la session, pour l'inscription comme pour
+    la connexion."""
+    user = service.verify_otp(db, settings, email=payload.email, code=payload.code)
+    session = service.issue_session(db, settings, user)
+    _set_refresh_cookie(response, settings, session.refresh_token)
+    return AuthOut(
+        access_token=session.access_token,
+        expires_in=session.expires_in,
+        user=UserOut.model_validate(user),
+    )
 
 
 _PAGE = """<!doctype html>
@@ -93,37 +113,32 @@ border-radius:2rem;background:#c2184a;color:#fff;text-decoration:none}}</style>
 </head><body><h1>{title}</h1><p>{body}</p>{button}</body></html>"""
 
 
-@router.get("/verify", response_class=HTMLResponse)
-def verify(token: str, db: Session = Depends(get_db)) -> HTMLResponse:
-    """Page du lien reçu par e-mail : confirme l'adresse puis renvoie à l'application."""
-    if service.verify_email(db, token):
-        target = f"{APP_SCHEME}://verified"
-        page = _PAGE.format(
+@router.get("/otp/open", response_class=HTMLResponse)
+def open_app() -> HTMLResponse:
+    """Page du bouton « Ouvrir Loveline » de l'e-mail : les lecteurs de courriel n'ouvrent pas
+    un lien `loveline://` directement, cette page le fait à leur place. Elle ne confirme rien : le
+    code se saisit dans l'application."""
+    target = f"{APP_SCHEME}://otp"
+    return HTMLResponse(
+        _PAGE.format(
             refresh=f'<meta http-equiv="refresh" content="0;url={target}">',
-            title="Adresse confirmée",
-            body="Vous pouvez retourner dans l'application Loveline.",
+            title="Retourne dans Loveline",
+            body="Copie ton code, puis colle-le dans l'application.",
             button=f'<a class="button" href="{target}">Ouvrir Loveline</a>',
         )
-        return HTMLResponse(page)
-    page = _PAGE.format(
-        refresh="",
-        title="Lien invalide",
-        body="Ce lien a expiré ou a déjà servi. Demandez un nouvel e-mail depuis l'application.",
-        button="",
     )
-    return HTMLResponse(page, status_code=400)
 
 
-@router.post("/login", response_model=AccessOut)
+@router.post("/login", status_code=202)
 def login(
     payload: LoginIn,
-    response: Response,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
-) -> AccessOut:
-    session = service.login(db, settings, email=payload.email, password=payload.password)
-    _set_refresh_cookie(response, settings, session.refresh_token)
-    return AccessOut(access_token=session.access_token, expires_in=session.expires_in)
+    sender: EmailSender = Depends(get_email_sender),
+) -> dict[str, object]:
+    """Contrôle le mot de passe et envoie un code. La session s'ouvre avec /auth/otp/verify."""
+    service.login(db, settings, sender, email=payload.email, password=payload.password)
+    return {"otp_required": True}
 
 
 def _provider_login(

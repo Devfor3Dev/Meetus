@@ -12,10 +12,10 @@ import 'secure_storage_service.dart';
 /// en cas de rédémarrage.
 /// pour le Le jeton de renouvellement il  est dans le cookie HttpOnly géré par le cookie jar (voir `dio_client.dart`).
 ///
-/// Deux indicateurs gardent l'utilisateur dans le flux d'authentification alors
-/// qu'il est déjà connecté : [needsIdentity] (prénom et nom pas encore saisis, par
-/// exemple après une connexion Google ou Facebook) et [holdInFlow] (pour l'instant y a pas
-/// d'écran suivant)
+/// Deux indicateurs gardent l'utilisateur hors de l'accueil alors qu'il est déjà
+/// connecté : [needsIdentity] (prénom et nom pas encore saisis, par exemple après une
+/// connexion Google ou Facebook) et [needsProfile] (parcours de création du profil
+/// pas terminé : genre, âge, filière, médias, vérification, bienvenue).
 @lazySingleton
 class AuthSessionStore {
   AuthSessionStore(this._secureStorage);
@@ -26,7 +26,7 @@ class AuthSessionStore {
 
   final ValueNotifier<bool> isAuthenticated = ValueNotifier<bool>(false);
   final ValueNotifier<bool> needsIdentity = ValueNotifier<bool>(false);
-  final ValueNotifier<bool> holdInFlow = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> needsProfile = ValueNotifier<bool>(false);
   final ValueNotifier<CurrentUserProfile?> currentUser = ValueNotifier<CurrentUserProfile?>(null);
 
   String? get accessToken => _accessToken;
@@ -39,31 +39,36 @@ class AuthSessionStore {
   Future<void> restore() async {
     final token = await _secureStorage.read(key: AppStorageKeys.secureAuthToken);
     if (token == null || token.isEmpty) return;
-    final flag = await _secureStorage.read(key: AppStorageKeys.secureNeedsIdentity);
+    final identityFlag = await _secureStorage.read(key: AppStorageKeys.secureNeedsIdentity);
+    final profileFlag = await _secureStorage.read(key: AppStorageKeys.secureNeedsProfile);
     _accessToken = token;
-    // Sans indication fiable, on redemande le nom
-    needsIdentity.value = flag != '0';
+    // Sans indication fiable, on redemande le nom et on reprend le parcours du profil :
+    // une session ouverte avant l'existence de ce parcours n'a forcément pas de profil.
+    needsIdentity.value = identityFlag != '0';
+    needsProfile.value = profileFlag != '0';
     isAuthenticated.value = true;
   }
 
-  /// Ouvre une session après une connexion réussie. L'utilisateur reste dans le
-  /// flux jusqu'à [releaseFlow], pour voir l'écran suivant (je crois que c'est la partie pour compléter son profil)
-  Future<void> setSession({required String accessToken, required bool needsIdentity}) async {
+  /// Ouvre une session après une connexion réussie. Les deux indicateurs sont réglés
+  /// avant l'état connecté, pour que le routeur ne voie jamais l'accueil entre deux.
+  Future<void> setSession({
+    required String accessToken,
+    required bool needsIdentity,
+    bool needsProfile = true,
+  }) async {
     _accessToken = accessToken;
     await _secureStorage.write(key: AppStorageKeys.secureAuthToken, value: accessToken);
     await _secureStorage.write(
       key: AppStorageKeys.secureNeedsIdentity,
       value: needsIdentity ? '1' : '0',
     );
-    // L'indicateur d'identité passe avant celui de connexion
+    await _secureStorage.write(
+      key: AppStorageKeys.secureNeedsProfile,
+      value: needsProfile ? '1' : '0',
+    );
     this.needsIdentity.value = needsIdentity;
-    holdInFlow.value = true;
+    this.needsProfile.value = needsProfile;
     isAuthenticated.value = true;
-  }
-
-  ///
-  void releaseFlow() {
-    holdInFlow.value = false;
   }
 
   /// Remplace le jeton d'accès après un renouvellement
@@ -77,14 +82,22 @@ class AuthSessionStore {
     needsIdentity.value = false;
   }
 
+  /// Le parcours du profil est terminé : le routeur peut envoyer vers l'accueil.
+  Future<void> markProfileDone() async {
+    await _secureStorage.write(key: AppStorageKeys.secureNeedsProfile, value: '0');
+    needsProfile.value = false;
+  }
+
   /// déconnexion ou échec définitif du renouvellement.
   Future<void> clear() async {
     _accessToken = null;
     isAuthenticated.value = false;
     needsIdentity.value = false;
-    holdInFlow.value = false;
+    needsProfile.value = false;
     currentUser.value = null;
     await _secureStorage.delete(key: AppStorageKeys.secureAuthToken);
     await _secureStorage.delete(key: AppStorageKeys.secureNeedsIdentity);
+    await _secureStorage.delete(key: AppStorageKeys.secureNeedsProfile);
+    await _secureStorage.delete(key: AppStorageKeys.secureBirthDate);
   }
 }

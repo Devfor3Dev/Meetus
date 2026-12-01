@@ -7,14 +7,22 @@ import 'package:loveline/features/auth/domain/auth_exception.dart';
 
 import '../../support/test_di.dart';
 
-const String _emailTitle = 'Entrez votre\nadresse e-mail.';
-const String _identityTitle = 'Comment vous\nappelez-vous\u00a0?';
+const String _emailTitle = 'Entre ton\nadresse e-mail.';
+const String _identityTitle = 'Comment tu\nt’appelles\u00a0?';
+const String _otpTitle = 'Entre le code\nreçu par e-mail.';
+const String _noticeTitle = 'Avant de commencer,\nune règle.';
 
 Future<TestDependencies> _pump(WidgetTester tester) async {
   final deps = await setUpTestDependencies(seenOnboarding: true);
   await tester.pumpWidget(const ProviderScope(child: LovelineApp()));
   await tester.pumpAndSettle();
   return deps;
+}
+
+/// Démonte l'arbre pour que le compte à rebours du code ne laisse pas de minuteur actif.
+Future<void> _unmount(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpAndSettle();
 }
 
 Future<void> _enterEmail(WidgetTester tester, String email) async {
@@ -30,6 +38,11 @@ Future<void> _fillIdentity(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _enterCode(WidgetTester tester, String code) async {
+  await tester.enterText(find.byType(TextField), code);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('le flux commence par la saisie de l’e-mail, logo en haut, sans icône dessinée',
       (tester) async {
@@ -41,7 +54,8 @@ void main() {
     expect(find.byIcon(Icons.favorite_rounded), findsNothing);
   });
 
-  testWidgets('inscription complète par e-mail, du premier écran à l’accueil', (tester) async {
+  testWidgets('inscription complète : e-mail, identité, mot de passe, code, puis profil',
+      (tester) async {
     final deps = await _pump(tester);
 
     await _enterEmail(tester, 'awa@exemple.tg');
@@ -52,7 +66,7 @@ void main() {
     expect(find.text(_identityTitle), findsOneWidget);
 
     await _fillIdentity(tester);
-    expect(find.textContaining('Choisissez un'), findsOneWidget);
+    expect(find.textContaining('Choisis un'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'un-bon-mot-de-passe');
     await tester.pump();
@@ -60,18 +74,48 @@ void main() {
     await tester.tap(find.text('Créer mon compte'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ouvrir ma messagerie'), findsOneWidget);
+    expect(find.text(_otpTitle), findsOneWidget);
+    expect(find.textContaining('awa@exemple.tg'), findsOneWidget);
     await tester.tap(find.text('Ouvrir ma messagerie'));
     await tester.pumpAndSettle();
     expect(deps.mailLauncher.calls, 1);
 
-    deps.deepLinks.simulateVerified();
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Bienvenue'), findsOneWidget);
+    await _enterCode(tester, FakeAuthRepository.validCode);
 
-    await tester.tap(find.text('Continuer'));
+    expect(deps.sessionStore.isAuthenticated.value, isTrue);
+    expect(find.text(_noticeTitle), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  testWidgets('un mauvais code affiche l’erreur et reste sur l’écran du code', (tester) async {
+    await _pump(tester);
+    await _enterEmail(tester, 'awa@exemple.tg');
+    await tester.tap(find.text('Oui, continuer'));
     await tester.pumpAndSettle();
-    expect(find.text('Bonjour Awa'), findsOneWidget);
+    await _fillIdentity(tester);
+    await tester.enterText(find.byType(TextField), 'un-bon-mot-de-passe');
+    await tester.tap(find.text('Créer mon compte'));
+    await tester.pumpAndSettle();
+
+    await _enterCode(tester, '000000');
+
+    expect(find.text(_otpTitle), findsOneWidget);
+    expect(find.textContaining('pas le bon'), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  testWidgets('le bouton de renvoi est bloqué pendant le compte à rebours', (tester) async {
+    await _pump(tester);
+    await _enterEmail(tester, 'awa@exemple.tg');
+    await tester.tap(find.text('Oui, continuer'));
+    await tester.pumpAndSettle();
+    await _fillIdentity(tester);
+    await tester.enterText(find.byType(TextField), 'un-bon-mot-de-passe');
+    await tester.tap(find.text('Créer mon compte'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Renvoyer le code dans'), findsOneWidget);
+    await _unmount(tester);
   });
 
   testWidgets('une adresse invalide affiche l’erreur et n’appelle pas le serveur', (tester) async {
@@ -92,7 +136,7 @@ void main() {
     expect(find.textContaining('ne semble pas valide'), findsNothing);
   });
 
-  testWidgets('un compte existant demande son mot de passe, qu’on peut afficher', (tester) async {
+  testWidgets('un compte existant : mot de passe affichable, puis code', (tester) async {
     final deps = await _pump(tester);
     deps.repository.emailCheck = const EmailCheckResult(exists: true, isVerified: true);
 
@@ -108,12 +152,17 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
     expect(find.text('Masquer'), findsOneWidget);
 
-    await tester.tap(find.text('Se connecter'));
+    await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Bienvenue'), findsOneWidget);
+    expect(find.text(_otpTitle), findsOneWidget);
+    expect(deps.sessionStore.isAuthenticated.value, isFalse);
+
+    await _enterCode(tester, FakeAuthRepository.validCode);
+    expect(deps.sessionStore.isAuthenticated.value, isTrue);
+    await _unmount(tester);
   });
 
-  testWidgets('connexion Google d’un nouveau compte : identité, bienvenue, accueil', (tester) async {
+  testWidgets('connexion Google d’un nouveau compte : identité puis profil', (tester) async {
     await _pump(tester);
 
     await tester.tap(find.text('Continuer avec Google'));
@@ -122,11 +171,7 @@ void main() {
     expect(find.text('Retour'), findsNothing);
 
     await _fillIdentity(tester);
-    expect(find.textContaining('Bienvenue'), findsOneWidget);
-
-    await tester.tap(find.text('Continuer'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bonjour Awa'), findsOneWidget);
+    expect(find.text(_noticeTitle), findsOneWidget);
   });
 
   testWidgets('fermer la fenêtre Google n’affiche aucune erreur', (tester) async {
@@ -146,20 +191,6 @@ void main() {
     expect(find.text('Oui, continuer'), findsOneWidget);
 
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-
-    expect(find.text(_emailTitle), findsOneWidget);
-  });
-
-  testWidgets('se déconnecter depuis l’accueil ramène au flux', (tester) async {
-    await _pump(tester);
-    await tester.tap(find.text('Continuer avec Google'));
-    await tester.pumpAndSettle();
-    await _fillIdentity(tester);
-    await tester.tap(find.text('Continuer'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Se déconnecter'));
     await tester.pumpAndSettle();
 
     expect(find.text(_emailTitle), findsOneWidget);

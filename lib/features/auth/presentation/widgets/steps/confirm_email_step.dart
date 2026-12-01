@@ -16,13 +16,16 @@ class ConfirmEmailStep extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return AuthStepScaffold(
-      title: 'Cette adresse\nest correcte\u00a0?',
+      title: 'Cette adresse\nest la bonne\u00a0?',
       onBack: controller.back,
       errorMessage: state.errorMessage,
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PrimaryButton(label: 'Oui, continuer', onPressed: controller.confirmEmailAndProceed),
+          PrimaryButton(
+            label: state.isLoading ? 'Envoi du code…' : 'Oui, continuer',
+            onPressed: state.isLoading ? null : controller.confirmEmailAndProceed,
+          ),
           const SizedBox(height: 4),
           TextLinkButton(
             label: "Modifier l'adresse",

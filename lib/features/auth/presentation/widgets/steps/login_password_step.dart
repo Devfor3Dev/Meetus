@@ -24,7 +24,7 @@ class _LoginPasswordStepState extends ConsumerState<LoginPasswordStep> {
     super.dispose();
   }
 
-  String? _validate(String value) => value.isEmpty ? 'Entrez votre mot de passe.' : null;
+  String? _validate(String value) => value.isEmpty ? 'Entre ton mot de passe.' : null;
 
   void _submit() {
     setState(() => _showErrors = true);
@@ -39,13 +39,13 @@ class _LoginPasswordStepState extends ConsumerState<LoginPasswordStep> {
     final controller = ref.read(authFlowControllerProvider.notifier);
 
     return AuthStepScaffold(
-      title: 'Content de\nvous revoir.',
-      subtitle: 'Entrez le mot de passe de ${state.email}.',
+      title: 'Content de\nte revoir.',
+      subtitle: 'Entre le mot de passe de ${state.email}. Un code te sera envoyé ensuite.',
       onBack: controller.back,
       errorMessage: state.errorMessage,
       infoMessage: state.infoMessage,
       footer: PrimaryButton(
-        label: state.isLoading ? 'Connexion…' : 'Se connecter',
+        label: state.isLoading ? 'Vérification…' : 'Continuer',
         onPressed: state.isLoading ? null : _submit,
       ),
       child: AppTextField(

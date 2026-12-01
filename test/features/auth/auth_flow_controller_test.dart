@@ -19,6 +19,15 @@ AuthFlowController _controller(ProviderContainer c) =>
 
 AuthFlowState _state(ProviderContainer c) => c.read(authFlowControllerProvider);
 
+/// Mène un nouveau compte jusqu'à l'écran du code.
+Future<void> _signupToOtp(ProviderContainer container) async {
+  final controller = _controller(container);
+  await controller.submitEmail('awa@exemple.tg');
+  await controller.confirmEmailAndProceed();
+  await controller.submitIdentity(firstName: 'Awa', lastName: 'Koffi');
+  await controller.submitSignupPassword('un-bon-mot-de-passe');
+}
+
 void main() {
   group('saisie de l’e-mail', () {
     test('une adresse invalide reste sur l’étape avec un message', () async {
@@ -53,45 +62,96 @@ void main() {
   });
 
   group('nouveau compte', () {
-    test('e-mail, identité, mot de passe, puis attente du lien', () async {
+    test('e-mail, identité, mot de passe, puis écran du code', () async {
       final (container, deps) = await _setUp();
-      final controller = _controller(container);
 
-      await controller.submitEmail('awa@exemple.tg');
-      controller.confirmEmailAndProceed();
-      expect(_state(container).step, AuthStep.identity);
+      await _signupToOtp(container);
 
-      await controller.submitIdentity(firstName: ' Awa ', lastName: 'Koffi');
-      expect(_state(container).step, AuthStep.createPassword);
+      expect(_state(container).step, AuthStep.otp);
       expect(_state(container).firstName, 'Awa');
-
-      await controller.submitSignupPassword('un-bon-mot-de-passe');
-      expect(_state(container).step, AuthStep.checkYourEmail);
       expect(deps.repository.registerCalls, 1);
       expect(deps.deepLinks.isListening, isTrue);
+      expect(_state(container).resendSeconds, greaterThan(0));
     });
 
-    test('le lien de confirmation connecte avec le mot de passe saisi', () async {
+    test('un bon code ouvre la session, le routeur s’occupe du reste', () async {
       final (container, deps) = await _setUp();
-      final controller = _controller(container);
-      await controller.submitEmail('awa@exemple.tg');
-      controller.confirmEmailAndProceed();
-      await controller.submitIdentity(firstName: 'Awa', lastName: 'Koffi');
-      await controller.submitSignupPassword('un-bon-mot-de-passe');
+      await _signupToOtp(container);
 
-      deps.deepLinks.simulateVerified();
-      await Future<void>.delayed(Duration.zero);
+      await _controller(container).submitOtp(FakeAuthRepository.validCode);
 
-      expect(deps.repository.loginPasswords, ['un-bon-mot-de-passe']);
-      expect(_state(container).step, AuthStep.welcome);
+      expect(deps.repository.otpCodes, [FakeAuthRepository.validCode]);
+      expect(deps.sessionStore.isAuthenticated.value, isTrue);
+      expect(deps.sessionStore.needsProfile.value, isTrue);
       expect(deps.deepLinks.isListening, isFalse);
+      expect(_state(container).errorMessage, isNull);
+    });
+
+    test('un mauvais code affiche une erreur et reste sur l’écran du code', () async {
+      final (container, deps) = await _setUp();
+      await _signupToOtp(container);
+
+      await _controller(container).submitOtp('000000');
+
+      expect(_state(container).step, AuthStep.otp);
+      expect(_state(container).errorMessage, isNotNull);
+      expect(deps.sessionStore.isAuthenticated.value, isFalse);
+    });
+
+    test('un code de moins de six chiffres n’appelle pas le serveur', () async {
+      final (container, deps) = await _setUp();
+      await _signupToOtp(container);
+
+      await _controller(container).submitOtp('123');
+
+      expect(deps.repository.otpCodes, isEmpty);
+      expect(_state(container).errorMessage, contains('6 chiffres'));
+    });
+
+    test('un code collé avec des espaces est accepté', () async {
+      final (container, deps) = await _setUp();
+      await _signupToOtp(container);
+
+      await _controller(container).submitOtp('123 456');
+
+      expect(deps.repository.otpCodes, ['123456']);
+    });
+
+    test('le lien de l’e-mail avec un code le propose au champ', () async {
+      final (container, deps) = await _setUp();
+      await _signupToOtp(container);
+
+      deps.deepLinks.simulateLink(code: '654321');
+      expect(_state(container).suggestedCode, '654321');
+
+      _controller(container).consumeSuggestedCode();
+      expect(_state(container).suggestedCode, isNull);
+    });
+
+    test('le lien de l’e-mail sans code ne change rien', () async {
+      final (container, deps) = await _setUp();
+      await _signupToOtp(container);
+
+      deps.deepLinks.simulateLink();
+
+      expect(_state(container).step, AuthStep.otp);
+      expect(_state(container).suggestedCode, isNull);
+    });
+
+    test('renvoyer le code est refusé pendant le compte à rebours', () async {
+      final (container, deps) = await _setUp();
+      await _signupToOtp(container);
+
+      await _controller(container).resendOtp();
+
+      expect(deps.repository.resendCalls, 0);
     });
 
     test('un prénom invalide n’avance pas', () async {
       final (container, _) = await _setUp();
       final controller = _controller(container);
       await controller.submitEmail('awa@exemple.tg');
-      controller.confirmEmailAndProceed();
+      await controller.confirmEmailAndProceed();
 
       await controller.submitIdentity(firstName: 'Awa2', lastName: 'Koffi');
 
@@ -104,7 +164,7 @@ void main() {
       deps.repository.registerError = const AuthException('Un compte existe déjà avec cet e-mail.');
       final controller = _controller(container);
       await controller.submitEmail('awa@exemple.tg');
-      controller.confirmEmailAndProceed();
+      await controller.confirmEmailAndProceed();
       await controller.submitIdentity(firstName: 'Awa', lastName: 'Koffi');
 
       await controller.submitSignupPassword('un-bon-mot-de-passe');
@@ -118,7 +178,7 @@ void main() {
       final (container, _) = await _setUp();
       final controller = _controller(container);
       await controller.submitEmail('awa@exemple.tg');
-      controller.confirmEmailAndProceed();
+      await controller.confirmEmailAndProceed();
       await controller.submitIdentity(firstName: 'Awa', lastName: 'Koffi');
 
       controller.back();
@@ -128,35 +188,59 @@ void main() {
       controller.back();
       expect(_state(container).step, AuthStep.emailEntry);
     });
+
+    test('depuis le code d’une inscription, retour mène à la saisie de l’adresse', () async {
+      final (container, deps) = await _setUp();
+      await _signupToOtp(container);
+
+      _controller(container).back();
+
+      expect(_state(container).step, AuthStep.emailEntry);
+      expect(deps.deepLinks.isListening, isFalse);
+    });
   });
 
   group('compte existant', () {
-    test('un compte vérifié passe par le mot de passe puis la bienvenue', () async {
+    test('un compte vérifié passe par le mot de passe puis par le code', () async {
       final (container, deps) = await _setUp();
       deps.repository.emailCheck = const EmailCheckResult(exists: true, isVerified: true);
       final controller = _controller(container);
       await controller.submitEmail('awa@exemple.tg');
 
-      controller.confirmEmailAndProceed();
+      await controller.confirmEmailAndProceed();
       expect(_state(container).step, AuthStep.loginPassword);
 
       await controller.submitLoginPassword('un-bon-mot-de-passe');
-      expect(_state(container).step, AuthStep.welcome);
-      expect(_state(container).firstName, 'Awa');
+      expect(_state(container).step, AuthStep.otp);
+      expect(deps.sessionStore.isAuthenticated.value, isFalse);
+
+      await controller.submitOtp(FakeAuthRepository.validCode);
+      expect(deps.sessionStore.isAuthenticated.value, isTrue);
     });
 
-    test('un compte non vérifié reprend la vérification, puis demande le mot de passe', () async {
+    test('depuis le code d’une connexion, retour mène au mot de passe', () async {
+      final (container, deps) = await _setUp();
+      deps.repository.emailCheck = const EmailCheckResult(exists: true, isVerified: true);
+      final controller = _controller(container);
+      await controller.submitEmail('awa@exemple.tg');
+      await controller.confirmEmailAndProceed();
+      await controller.submitLoginPassword('un-bon-mot-de-passe');
+
+      controller.back();
+
+      expect(_state(container).step, AuthStep.loginPassword);
+    });
+
+    test('un compte non vérifié reçoit un code tout de suite, sans mot de passe', () async {
       final (container, deps) = await _setUp();
       deps.repository.emailCheck = const EmailCheckResult(exists: true, isVerified: false);
       final controller = _controller(container);
       await controller.submitEmail('awa@exemple.tg');
 
-      controller.confirmEmailAndProceed();
-      expect(_state(container).step, AuthStep.checkYourEmail);
+      await controller.confirmEmailAndProceed();
 
-      deps.deepLinks.simulateVerified();
-      expect(_state(container).step, AuthStep.loginPassword);
-      expect(_state(container).infoMessage, isNotNull);
+      expect(_state(container).step, AuthStep.otp);
+      expect(deps.repository.resendCalls, 1);
       expect(deps.repository.loginPasswords, isEmpty);
     });
 
@@ -166,7 +250,7 @@ void main() {
       deps.repository.loginError = const AuthException('E-mail ou mot de passe incorrect.');
       final controller = _controller(container);
       await controller.submitEmail('awa@exemple.tg');
-      controller.confirmEmailAndProceed();
+      await controller.confirmEmailAndProceed();
 
       await controller.submitLoginPassword('faux');
 
@@ -180,7 +264,7 @@ void main() {
       deps.repository.loginError = const AuthException('E-mail ou mot de passe incorrect.');
       final controller = _controller(container);
       await controller.submitEmail('awa@exemple.tg');
-      controller.confirmEmailAndProceed();
+      await controller.confirmEmailAndProceed();
 
       for (var i = 0; i < 5; i++) {
         await controller.submitLoginPassword('faux');
@@ -192,19 +276,7 @@ void main() {
     });
   });
 
-  group('vérification', () {
-    test('renvoyer l’e-mail affiche une confirmation, pas une erreur', () async {
-      final (container, deps) = await _setUp();
-      final controller = _controller(container);
-      await controller.submitEmail('awa@exemple.tg');
-
-      await controller.resendVerificationEmail();
-
-      expect(deps.repository.resendCalls, 1);
-      expect(_state(container).infoMessage, isNotNull);
-      expect(_state(container).errorMessage, isNull);
-    });
-
+  group('messagerie', () {
     test('ouvrir la messagerie délègue au lanceur', () async {
       final (container, deps) = await _setUp();
       deps.mailLauncher.result = false;
@@ -215,21 +287,20 @@ void main() {
   });
 
   group('connexion Google et Facebook', () {
-    test('un nouveau compte social passe par l’identité puis la bienvenue', () async {
+    test('un nouveau compte social passe par l’identité', () async {
       final (container, deps) = await _setUp();
       final controller = _controller(container);
 
       await controller.signInWithGoogle();
       expect(_state(container).step, AuthStep.identity);
       expect(_state(container).socialIdentity, isTrue);
-      expect(deps.sessionStore.holdInFlow.value, isTrue);
 
       await controller.submitIdentity(firstName: 'Awa', lastName: 'Koffi');
       expect(deps.repository.saveIdentityCalls, 1);
-      expect(_state(container).step, AuthStep.welcome);
+      expect(deps.sessionStore.needsIdentity.value, isFalse);
     });
 
-    test('un compte social complet va directement à la bienvenue', () async {
+    test('un compte social complet ne passe pas par l’identité', () async {
       final (container, deps) = await _setUp();
       deps.repository.socialUser = const AuthUser(
         id: 'social-2',
@@ -242,7 +313,9 @@ void main() {
 
       await _controller(container).signInWithFacebook();
 
-      expect(_state(container).step, AuthStep.welcome);
+      expect(_state(container).step, AuthStep.emailEntry);
+      expect(deps.sessionStore.isAuthenticated.value, isTrue);
+      expect(deps.sessionStore.needsIdentity.value, isFalse);
     });
 
     test('fermer la fenêtre du fournisseur n’affiche aucune erreur', () async {
@@ -286,14 +359,5 @@ void main() {
       expect(_state(container).step, AuthStep.emailEntry);
       expect(deps.sessionStore.isAuthenticated.value, isFalse);
     });
-  });
-
-  test('finishWelcome libère le routeur', () async {
-    final (container, deps) = await _setUp();
-    await deps.sessionStore.setSession(accessToken: 'jeton', needsIdentity: false);
-
-    _controller(container).finishWelcome();
-
-    expect(deps.sessionStore.holdInFlow.value, isFalse);
   });
 }

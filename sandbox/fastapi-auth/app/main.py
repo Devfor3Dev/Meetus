@@ -10,6 +10,7 @@ from app.auth.providers import FacebookVerifier, GoogleVerifier, TokenVerifier
 from app.config import Settings, get_settings
 from app.database import make_engine
 from app.errors import install_error_handlers
+from app.profile import router as profile_router
 
 
 def create_app(
@@ -18,7 +19,7 @@ def create_app(
     email_sender: EmailSender | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(title="Loveline API d'essai", version="0.2.0", docs_url=None, redoc_url=None)
+    app = FastAPI(title="Loveline API d'essai", version="0.3.0", docs_url=None, redoc_url=None)
 
     engine = make_engine(settings.database_url)
     app.state.settings = settings
@@ -37,6 +38,7 @@ def create_app(
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(auth_router.router)
+    app.include_router(profile_router.router)
     return app
 
 

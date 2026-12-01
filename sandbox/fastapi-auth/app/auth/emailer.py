@@ -1,8 +1,9 @@
-"""Envoi du courriel de confirmation.
+"""Envoi du courriel qui contient le code de vérification.
 
-L'API d'essai se contente de l'écrire dans la console : copiez le lien affiché et
-ouvrez-le dans le navigateur du téléphone pour simuler le clic sur l'e-mail. Un vrai
-envoi (SMTP, service transactionnel) sra à remplacer par la alsse.
+L'API d'essai se contente de l'écrire dans la console : copie le code affiché et colle-le
+dans l'application. Un vrai envoi (SMTP, service transactionnel) viendra le remplacer ;
+le courriel doit alors contenir le code en gros et le bouton « Ouvrir Loveline » (`link`),
+qui ramène dans l'application.
 """
 
 import logging
@@ -12,9 +13,9 @@ logger = logging.getLogger("loveline.email")
 
 
 class EmailSender(Protocol):
-    def send_verification(self, to: str, first_name: str, link: str) -> None: ...
+    def send_otp(self, to: str, first_name: str, code: str, link: str) -> None: ...
 
 
 class ConsoleEmailSender:
-    def send_verification(self, to: str, first_name: str, link: str) -> None:
-        logger.warning("Courriel de confirmation pour %s (%s) : %s", to, first_name, link)
+    def send_otp(self, to: str, first_name: str, code: str, link: str) -> None:
+        logger.warning("Code de vérification pour %s (%s) : %s | ouvrir l'app : %s", to, first_name, code, link)

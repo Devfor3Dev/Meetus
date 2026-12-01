@@ -9,3 +9,4 @@ google-auth==2.62.1
 requests==2.34.2
 CacheControl==0.14.4
 argon2-cffi==25.1.0
+python-multipart==0.0.20

@@ -17,7 +17,7 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
   - [Option A : Exécution Native (Python / Virtualenv)](#option-a--exécution-native-python--virtualenv)
   - [Option B : Exécution via Docker Compose](#option-b--exécution-via-docker-compose)
 - [Configuration des Variables d'Environnement](#-configuration-des-variables-denvironnement)
-- [Simulation de la Vérification par E-mail & Deep Link](#-simulation-de-la-vérification-par-e-mail--deep-link)
+- [Simulation de l'e-mail du code OTP](#-simulation-de-le-mail-du-code-otp)
 - [Exposition Réseau & Tunnels (Ngrok)](#-exposition-réseau--tunnels-ngrok)
 - [Documentation des Endpoints API](#-documentation-des-endpoints-api)
 - [Tests Automatisés & Qualité](#-tests-automatisés--qualité)
@@ -99,7 +99,8 @@ Le fichier `.env` accepte les paramètres suivants :
 | Variable | Description | Valeur par défaut | Obligatoire |
 | --- | --- | --- | --- |
 | `JWT_SECRET` | Clé secrète de signature des jetons JWT | *Aucune* | **Oui** |
-| `PUBLIC_BASE_URL` | URL publique du serveur pour générer les liens e-mail | `http://localhost:8000` | **Oui** |
+| `PUBLIC_BASE_URL` | URL publique du serveur, pour le bouton « Ouvrir Loveline » | `http://localhost:8000` | **Oui** |
+| `MEDIA_DIR` | Dossier des médias et documents envoyés | `./media` | Non |
 | `COOKIE_SECURE` | Exige HTTPS pour le cookie `refresh_token` (`false` en dev HTTP) | `false` | Non |
 | `DATABASE_URL` | URL de connexion SQLAlchemy (SQLite / PostgreSQL) | `sqlite:///./sandbox.db` | Non |
 | `GOOGLE_CLIENT_ID` | Client ID OAuth Web pour vérifier les jetons Google | *Vide* | Pour Google |
@@ -109,19 +110,18 @@ Le fichier `.env` accepte les paramètres suivants :
 
 ---
 
-## 📩 Simulation de la Vérification par E-mail & Deep Link
+## 📩 Simulation de l'e-mail du code OTP
 
-En environnement Sandbox local, l'envoi d'e-mails réels est désactivé. Le serveur simule l'envoi d'e-mails en affichant l'URL de vérification directement dans la **console terminal** :
+En environnement Sandbox local, l'envoi d'e-mails réels est désactivé. Le serveur écrit le code dans la **console terminal** :
 
-1. Lors de l'inscription d'un nouvel utilisateur, le terminal affiche :
+1. À l'inscription, ou à la connexion une fois le mot de passe accepté, le terminal affiche :
    ```text
-   ================================================================================
-   LIEN DE CONFIRMATION D'E-MAIL :
-   http://localhost:8000/auth/verify?token=eyJhbGciOi...
-   ================================================================================
+   Code de vérification pour awa@exemple.tg (Awa) : 482913 | ouvrir l'app : http://localhost:8000/auth/otp/open
    ```
-2. Ouvrez ce lien dans votre navigateur ou directement sur le téléphone.
-3. Le lien renvoie une page web qui déclenche le Deep Link `loveline://verified` pour ramener automatiquement l'utilisateur dans l'application mobile Loveline.
+2. Copie le code, puis colle-le dans l'écran « Entre le code reçu par e-mail » de l'application.
+3. Le lien `/auth/otp/open` imite le bouton « Ouvrir Loveline » de l'e-mail : ouvert sur le téléphone, il déclenche `loveline://otp` et ramène dans l'application.
+
+Le code vaut dix minutes (`OTP_TTL_SECONDS`), cinq essais (`OTP_MAX_ATTEMPTS`), et un renvoi n'est possible qu'après 60 secondes (`RESEND_COOLDOWN_SECONDS`).
 
 ---
 
@@ -148,9 +148,15 @@ Toutes les réponses d'erreur suivent le format standardisé `{"error": {"code":
 | Endpoint | Méthode | Rôle |
 | --- | --- | --- |
 | `POST /auth/check-email` | `POST` | Vérifie l'existence et l'état de vérification d'un compte. |
-| `POST /auth/register` | `POST` | Inscription initiale (envoie l'e-mail de confirmation). |
-| `GET /auth/verify` | `GET` | Valide le jeton e-mail et redirige vers `loveline://verified`. |
-| `POST /auth/login` | `POST` | Authentification e-mail / mot de passe. |
+| `POST /auth/register` | `POST` | Inscription initiale (envoie le code). |
+| `POST /auth/otp/verify` | `POST` | Contrôle le code et ouvre la session (inscription et connexion). |
+| `POST /auth/otp/resend` | `POST` | Renvoie un code (réponse toujours identique). |
+| `GET /auth/otp/open` | `GET` | Page du bouton de l'e-mail, redirige vers `loveline://otp`. |
+| `POST /auth/login` | `POST` | Mot de passe contrôlé, puis le code part (202). |
+| `PATCH /me/profile` | `PATCH` | Genre, âge, filière, centres d'intérêt, bio. |
+| `POST /me/profile/complete` | `POST` | Termine la création du profil (422 s'il manque quelque chose). |
+| `POST /me/media`, `DELETE /me/media/{id}` | | Vidéos et photos (5 de chaque, 20 s et 20 Mo, 10 Mo). |
+| `POST /me/verification`, `/me/verification/defer` | | Document d'identité, ou report de 7 jours. |
 | `POST /auth/google` | `POST` | Connexion OAuth via Google ID Token. |
 | `POST /auth/facebook` | `POST` | Connexion via Facebook Access Token. |
 | `POST /auth/refresh` | `POST` | Renouvellement du jeton d'accès via le cookie `refresh_token`. |

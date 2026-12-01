@@ -22,34 +22,35 @@ class OnboardingSlide {
 
 /// Les 4 diapositives affichées au premier lancement.
 ///
-/// Les textes sont des propositions à valider plus tard. Les espaces
+/// Les textes sont des propositions à valider plus tard, écrits au tutoiement. Les espaces
 /// insécables (écrites \u00a0 dans le code) empêchent « ? » de passer seul à la ligne.
 abstract final class OnboardingContent {
   static final List<OnboardingSlide> slides = [
     OnboardingSlide(
-      title: 'Vous partagez déjà la même quantine\nEt si vous partagez plus ?',
-      body: "il existe peut-être une personne "
-          "sur qui tu crush à l'UK. Loveline vous donne la possiblité de l'aborder.",
+      title: 'Tu partages déjà la même cantine.\nEt si tu partageais plus\u00a0?',
+      body: 'Il y a peut-être quelqu’un qui te plaît à l’UK. '
+          'Loveline te donne la possibilité de l’aborder.',
       imageAsset: AppAssets.onboardingSlide(1),
       imageAlignment: const Alignment(0, -0.3),
     ),
     OnboardingSlide(
-      title: 'le feeling ne se discrète\npas. Il se partage',
-      body: "Un profil te plait ? Fais le premier pas avec "
-          "un like. Si tu es aussi intérresé,\nIl serait temps de faire connaissance.",
+      title: 'Le feeling ne se cache pas.\nIl se partage.',
+      body: 'Un profil te plaît ? Fais le premier pas avec un like. '
+          'Si c’est réciproque, il sera temps de faire connaissance.',
       imageAsset: AppAssets.onboardingSlide(1),
       imageAlignment: const Alignment(0, -0.3),
     ),
     OnboardingSlide(
-      title: "Mesdames, cette fois,\nc'est à vous de jouer",
-      body: "Les femmes vous avez un match ? c'est à vous de démarre la conversation. ",
+      title: 'Cette fois,\nc’est à la fille de jouer.',
+      body: 'Quand il y a un match, c’est la fille qui écrit en premier. '
+          'Si tu es une fille, c’est à toi de lancer la conversation.',
       imageAsset: AppAssets.onboardingSlide(2),
       imageAlignment: const Alignment(0, -0.3),
     ),
     OnboardingSlide(
-      title: 'La prochaine belle histoire\nPourrait commencer ici\u00a0?',
-      body: 'Un premier message, des papoteries, Un rendez-vous après les cours '
-          'A toi de voir où cette rencontre on peut vous mener',
+      title: 'La prochaine belle histoire\npourrait commencer ici\u00a0?',
+      body: 'Un premier message, des fous rires, un rendez-vous après les cours. '
+          'À toi de voir où cette rencontre peut te mener.',
       imageAsset: AppAssets.onboardingSlide(3),
       imageAlignment: const Alignment(0, -0.3),
     ),

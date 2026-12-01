@@ -43,7 +43,7 @@ class CheckYourEmailStep extends ConsumerWidget {
           TextLinkButton(
             label: "Je n'ai rien reçu, renvoyer l'e-mail",
             color: theme.colorScheme.primary,
-            onPressed: state.isLoading ? null : controller.resendVerificationEmail,
+            onPressed: state.isLoading ? null : controller.resendOtp,
           ),
           TextLinkButton(
             label: "Modifier l'adresse",

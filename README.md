@@ -34,7 +34,8 @@
 - **Authentification Sécurisée & Souple :**
   - Inscription et connexion par **E-mail / Mot de passe**.
   - Connexion rapide via **Google OAuth 2.0** et **Facebook Login**.
-  - Vérification obligatoire de l'e-mail par Lien Profond (*Deep Link* `loveline://verified`).
+  - Vérification de l'e-mail et connexion par code à six chiffres (OTP) : l'e-mail renvoie vers l'application par `loveline://otp`, où l'on colle le code.
+  - Création du profil en étapes (genre, âge, filière, centres d'intérêt, vidéos, photos, bio, vérification d'identité) : voir [docs/profil-et-medias.md](docs/profil-et-medias.md).
 - **Gestion des Profils & Sessions :**
   - Collecte guidée du nom et prénom.
   - Stockage sécurisé des jetons JWT via Keychain (iOS) et EncryptedSharedPreferences (Android).
@@ -104,27 +105,22 @@ Le projet adopte une **Architecture Propre en Couches (Clean / Layered Architect
                                   +----------------------+   +----------------+
 ```
 
-### Inscription E-mail & Vérification Deep Link
+### Inscription par e-mail et code OTP
 ```
- User                 Mobile App                 Backend Sandbox               Mail Server
+ Utilisateur          Application                 API d'essai               Messagerie
   │                       │                             │                           │
-  │─── Saisie E-mail ────>│── POST /auth/check-email ──>│                           │
+  │─── Saisie e-mail ────>│── POST /auth/check-email ──>│                           │
   │                       │<── {exists: false} ─────────│                           │
-  │─── Nom & Password ───>│── POST /auth/register ─────>│                           │
-  │                       │                             │── Envoi E-mail Verif. ───>│
+  │─ Nom et mot de passe ─>│── POST /auth/register ────>│                           │
+  │                       │                             │── E-mail avec le code ───>│
   │                       │<── 202 Accepted ────────────│                           │
-  │                       │                             │                           │
-  │── En attente du lien ─│                             │                           │
-  │                       │                             │                           │
-  │── Clic Lien Mail ──────────────────────────────────────────────────────────────>│
-  │                       │                             │<── GET /auth/verify ──────│
-  │                       │<── Redirection Deep Link ───│                           │
-  │                       │    loveline://verified      │                           │
-  │                       │                             │                           │
-  │                       │── POST /auth/login ────────>│                           │
-  │                       │<── 200 OK (Tokens JWT) ─────│                           │
-  │<── Ecran Bienvenue ───│                             │                           │
+  │── Ouvre la messagerie, copie le code ─────────────────────────────────────────>│
+  │── Revient dans l'app, colle le code ─>│             │                           │
+  │                       │── POST /auth/otp/verify ───>│                           │
+  │                       │<── 200 (jeton d'accès) ─────│                           │
+  │<── Création du profil │                             │                           │
 ```
+Connexion : `POST /auth/login` (mot de passe, 202) puis `POST /auth/otp/verify`, avec le même écran de code.
 
 ---
 
@@ -240,8 +236,11 @@ Le backend (Sandbox ou Django) doit implémenter les points de terminaison suiva
 | --- | --- | --- | --- | --- |
 | `/auth/check-email` | `POST` | Vérifie si l'e-mail existe | `{"email": "string"}` | `200 OK` `{"exists": bool, "is_verified": bool}` |
 | `/auth/register` | `POST` | Inscription initiale | `{"email", "first_name", "last_name", "password"}` | `202 Accepted` |
-| `/auth/verify` | `GET` | Validation du jeton e-mail | Query param: `?token=...` | `200 OK` (Redirige vers `loveline://verified`) |
-| `/auth/login` | `POST` | Connexion classique | `{"email", "password"}` | `200 OK` + Cookie `refresh_token` |
+| `/auth/otp/verify` | `POST` | Contrôle le code reçu par e-mail et ouvre la session | `{"email", "code"}` | `200 OK` + Cookie `refresh_token` |
+| `/auth/otp/resend` | `POST` | Renvoie un code | `{"email"}` | `202 Accepted` |
+| `/auth/otp/open` | `GET` | Page du bouton « Ouvrir Loveline » de l'e-mail | | `200 OK` (redirige vers `loveline://otp`) |
+| `/auth/login` | `POST` | Mot de passe, puis envoi du code | `{"email", "password"}` | `202 Accepted` |
+| `/me/profile`, `/me/media`, `/me/verification` | | Profil, médias, vérification | voir [docs/profil-et-medias.md](docs/profil-et-medias.md) | |
 | `/auth/google` | `POST` | Connexion OAuth Google | `{"id_token": "string"}` | `200 OK` + `User` object |
 | `/auth/facebook` | `POST` | Connexion OAuth Facebook | `{"access_token": "string"}` | `200 OK` + `User` object |
 | `/auth/refresh` | `POST` | Renouvellement de session | Cookie `refresh_token` | `200 OK` + nouveau jeton d'accès |

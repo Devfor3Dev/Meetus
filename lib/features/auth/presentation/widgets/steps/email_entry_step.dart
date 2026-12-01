@@ -32,7 +32,7 @@ class _EmailEntryStepState extends ConsumerState<EmailEntryStep> {
   }
 
   String? _validate(String value) {
-    if (value.trim().isEmpty) return 'Entrez votre adresse e-mail.';
+    if (value.trim().isEmpty) return 'Entre ton adresse e-mail.';
     if (!SignupRules.isValidEmail(SignupRules.normalizeEmail(value))) {
       return 'Cette adresse e-mail ne semble pas valide.';
     }
@@ -52,8 +52,8 @@ class _EmailEntryStepState extends ConsumerState<EmailEntryStep> {
     final theme = Theme.of(context);
 
     return AuthStepScaffold(
-      title: 'Entrez votre\nadresse e-mail.',
-      subtitle: 'Elle nous sert à créer votre compte ou à vous reconnecter.',
+      title: 'Entre ton\nadresse e-mail.',
+      subtitle: 'Elle sert à créer ton compte ou à te reconnecter.',
       errorMessage: state.errorMessage,
       footer: PrimaryButton(
         label: state.isLoading ? 'Vérification…' : 'Continuer',

@@ -11,6 +11,7 @@ __all__ = [
     "GoogleLoginIn",
     "IdentityIn",
     "LoginIn",
+    "OtpVerifyIn",
     "RegisterIn",
     "ResendIn",
 ]
@@ -34,6 +35,11 @@ class RegisterIn(BaseModel):
 
 class ResendIn(BaseModel):
     email: str = Field(max_length=254)
+
+
+class OtpVerifyIn(BaseModel):
+    email: str = Field(max_length=254)
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
 
 
 class LoginIn(BaseModel):

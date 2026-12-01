@@ -20,6 +20,10 @@ import '../../features/auth/data/facebook_token_source.dart' as _i950;
 import '../../features/auth/data/google_id_token_source.dart' as _i293;
 import '../../features/auth/data/mail_app_launcher.dart' as _i922;
 import '../../features/auth/data/verification_deep_link_service.dart' as _i356;
+import '../../features/profile_setup/data/age_sync_service.dart' as _i901;
+import '../../features/profile_setup/data/media_picker.dart' as _i902;
+import '../../features/profile_setup/data/profile_draft_store.dart' as _i903;
+import '../../features/profile_setup/data/profile_repository.dart' as _i904;
 import '../network/dio_client.dart' as _i667;
 import '../storage/auth_session_store.dart' as _i861;
 import '../storage/local_preferences_service.dart' as _i441;
@@ -64,6 +68,19 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i861.AuthSessionStore>(),
           gh<_i293.GoogleIdTokenSource>(),
           gh<_i950.FacebookTokenSource>(),
+        ));
+    gh.lazySingleton<_i902.MediaPicker>(() => _i902.MediaPicker());
+    gh.lazySingleton<_i903.ProfileDraftStore>(() => _i903.ProfileDraftStore(
+          gh<_i441.LocalPreferencesService>(),
+          gh<_i666.SecureStorageService>(),
+        ));
+    gh.lazySingleton<_i904.ProfileRepository>(
+        () => _i904.ProfileRepository(gh<_i361.Dio>()));
+    gh.lazySingleton<_i901.AgeSyncService>(() => _i901.AgeSyncService(
+          gh<_i903.ProfileDraftStore>(),
+          gh<_i441.LocalPreferencesService>(),
+          gh<_i904.ProfileRepository>(),
+          gh<_i861.AuthSessionStore>(),
         ));
     return this;
   }

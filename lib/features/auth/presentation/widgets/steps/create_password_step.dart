@@ -30,7 +30,7 @@ class _CreatePasswordStepState extends ConsumerState<CreatePasswordStep> {
 
   String? _validate(String value) {
     if (value.length < SignupRules.minPasswordLength) {
-      return 'Utilisez au moins ${SignupRules.minPasswordLength} caractères.';
+      return 'Utilise au moins ${SignupRules.minPasswordLength} caractères.';
     }
     if (value.length > SignupRules.maxPasswordLength) {
       return '${SignupRules.maxPasswordLength} caractères au maximum.';
@@ -51,7 +51,7 @@ class _CreatePasswordStepState extends ConsumerState<CreatePasswordStep> {
     final controller = ref.read(authFlowControllerProvider.notifier);
 
     return AuthStepScaffold(
-      title: 'Choisissez un\nmot de passe.',
+      title: 'Choisis un\nmot de passe.',
       subtitle: 'Au moins ${SignupRules.minPasswordLength} caractères.',
       onBack: controller.back,
       errorMessage: state.errorMessage,

@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loveline/core/di/injection.dart';
 import 'package:loveline/core/storage/auth_session_store.dart';
@@ -10,6 +12,14 @@ import 'package:loveline/features/auth/data/mail_app_launcher.dart';
 import 'package:loveline/features/auth/data/verification_deep_link_service.dart';
 import 'package:loveline/features/auth/domain/auth_exception.dart';
 import 'package:loveline/features/auth/domain/auth_user.dart';
+import 'package:loveline/features/profile_setup/data/age_sync_service.dart';
+import 'package:loveline/features/profile_setup/data/media_picker.dart';
+import 'package:loveline/features/profile_setup/data/profile_draft_store.dart';
+import 'package:loveline/features/profile_setup/data/profile_repository.dart';
+import 'package:loveline/features/profile_setup/domain/gender.dart';
+import 'package:loveline/features/profile_setup/domain/media_rules.dart';
+import 'package:loveline/features/profile_setup/domain/profile_exception.dart';
+import 'package:loveline/features/profile_setup/domain/verification_document.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Stockage sécurisé en mémoire : les tests n'ont pas accès au Keystore.
@@ -33,6 +43,9 @@ class FakeAuthRepository implements AuthRepository {
 
   final AuthSessionStore store;
 
+  /// Code que le faux serveur accepte.
+  static const String validCode = '123456';
+
   EmailCheckResult emailCheck = const EmailCheckResult(exists: false, isVerified: false);
   AuthUser socialUser = const AuthUser(
     id: 'social-1',
@@ -44,10 +57,12 @@ class FakeAuthRepository implements AuthRepository {
   AuthException? checkError;
   AuthException? registerError;
   AuthException? loginError;
+  AuthException? otpError;
   AuthException? socialError;
   AuthException? identityError;
 
   final List<String> loginPasswords = [];
+  final List<String> otpCodes = [];
   int registerCalls = 0;
   int resendCalls = 0;
   int saveIdentityCalls = 0;
@@ -59,9 +74,6 @@ class FakeAuthRepository implements AuthRepository {
     if (checkError != null) throw checkError!;
     return emailCheck;
   }
-
-  @override
-  Future<void> resendVerificationEmail(String email) async => resendCalls++;
 
   @override
   Future<void> register({
@@ -76,9 +88,16 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthUser> login({required String email, required String password}) async {
+  Future<void> loginWithPassword({required String email, required String password}) async {
     loginPasswords.add(password);
     if (loginError != null) throw loginError!;
+  }
+
+  @override
+  Future<AuthUser> verifyOtp({required String email, required String code}) async {
+    otpCodes.add(code);
+    if (otpError != null) throw otpError!;
+    if (code != validCode) throw const AuthException("Ce code n'est pas le bon. Vérifie-le et réessaie.");
     final user = AuthUser(
       id: 'user-1',
       email: email,
@@ -87,14 +106,21 @@ class FakeAuthRepository implements AuthRepository {
       isVerified: true,
       needsIdentity: false,
     );
-    await store.setSession(accessToken: 'jeton', needsIdentity: false);
+    await store.setSession(accessToken: 'jeton', needsIdentity: false, needsProfile: true);
     store.setCurrentUser(user.toProfile());
     return user;
   }
 
+  @override
+  Future<void> resendOtp(String email) async => resendCalls++;
+
   Future<AuthUser> _social() async {
     if (socialError != null) throw socialError!;
-    await store.setSession(accessToken: 'jeton', needsIdentity: socialUser.needsIdentity);
+    await store.setSession(
+      accessToken: 'jeton',
+      needsIdentity: socialUser.needsIdentity,
+      needsProfile: true,
+    );
     store.setCurrentUser(socialUser.toProfile());
     return socialUser;
   }
@@ -144,22 +170,98 @@ class FakeMailAppLauncher implements MailAppLauncher {
 }
 
 class FakeDeepLinkService implements VerificationDeepLinkService {
-  VoidCallback? _onVerified;
+  void Function(String? code)? _onOtpLink;
   int stopCalls = 0;
 
-  bool get isListening => _onVerified != null;
+  bool get isListening => _onOtpLink != null;
 
-  /// Simule l'ouverture de `loveline://verified`.
-  void simulateVerified() => _onVerified?.call();
+  /// Simule l'ouverture de `loveline://otp`, avec ou sans `?code=`.
+  void simulateLink({String? code}) => _onOtpLink?.call(code);
 
   @override
-  void startListening({required VoidCallback onVerified}) => _onVerified = onVerified;
+  void startListening({required void Function(String? code) onOtpLink}) => _onOtpLink = onOtpLink;
 
   @override
   void stopListening() {
     stopCalls++;
-    _onVerified = null;
+    _onOtpLink = null;
   }
+}
+
+/// Doublure du dépôt de profil : note ce qu'on lui envoie, n'appelle aucun serveur.
+class FakeProfileRepository implements ProfileRepository {
+  final List<Map<String, Object?>> savedProfiles = [];
+  final List<MediaKind> uploads = [];
+  final List<String> deletions = [];
+  int deferCalls = 0;
+  int completeCalls = 0;
+  ProfileException? failure;
+  int _next = 0;
+
+  @override
+  Future<void> saveProfile({
+    Gender? gender,
+    int? age,
+    String? filiereId,
+    List<String>? interests,
+    String? bio,
+  }) async {
+    if (failure != null) throw failure!;
+    savedProfiles.add({
+      'gender': gender,
+      'age': age,
+      'filiere': filiereId,
+      'interests': interests,
+      'bio': bio,
+    });
+  }
+
+  @override
+  Future<UploadedMedia> upload({
+    required MediaKind kind,
+    required File file,
+    VerificationDocType? docType,
+    void Function(double progress)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    if (failure != null) throw failure!;
+    uploads.add(kind);
+    onProgress?.call(1);
+    return UploadedMedia(id: 'media-${_next++}', url: null);
+  }
+
+  @override
+  Future<void> deleteMedia({required MediaKind kind, required String id}) async => deletions.add(id);
+
+  @override
+  Future<void> deferVerification() async => deferCalls++;
+
+  @override
+  Future<void> completeProfile() async {
+    if (failure != null) throw failure!;
+    completeCalls++;
+  }
+}
+
+class FakeMediaPicker implements MediaPicker {
+  File? video;
+  List<File> photos = const [];
+  Duration? duration = const Duration(seconds: 12);
+
+  @override
+  Future<File?> pickVideo({required bool fromCamera}) async => video;
+
+  @override
+  Future<List<File>> pickPhotos({required int limit}) async => photos.take(limit).toList();
+
+  @override
+  Future<File?> takePhoto() async => photos.isEmpty ? null : photos.first;
+
+  @override
+  Future<Duration?> videoDuration(File file) async => duration;
+
+  @override
+  Future<String?> videoThumbnail(File file) async => null;
 }
 
 class TestDependencies {
@@ -170,6 +272,10 @@ class TestDependencies {
     required this.repository,
     required this.mailLauncher,
     required this.deepLinks,
+    required this.profileRepository,
+    required this.mediaPicker,
+    required this.drafts,
+    required this.ageSync,
   });
 
   final LocalPreferencesService preferences;
@@ -178,6 +284,10 @@ class TestDependencies {
   final FakeAuthRepository repository;
   final FakeMailAppLauncher mailLauncher;
   final FakeDeepLinkService deepLinks;
+  final FakeProfileRepository profileRepository;
+  final FakeMediaPicker mediaPicker;
+  final ProfileDraftStore drafts;
+  final AgeSyncService ageSync;
 }
 
 /// Remplace le conteneur d'injection par des doublures, et le vide à la fin du test.
@@ -190,13 +300,21 @@ Future<TestDependencies> setUpTestDependencies({bool seenOnboarding = false}) as
   final repository = FakeAuthRepository(store);
   final mail = FakeMailAppLauncher();
   final links = FakeDeepLinkService();
+  final profileRepository = FakeProfileRepository();
+  final picker = FakeMediaPicker();
+  final drafts = ProfileDraftStore(prefs, secure);
+  final ageSync = AgeSyncService(drafts, prefs, profileRepository, store);
 
   getIt
     ..registerSingleton<LocalPreferencesService>(prefs)
     ..registerSingleton<AuthSessionStore>(store)
     ..registerSingleton<AuthRepository>(repository)
     ..registerSingleton<MailAppLauncher>(mail)
-    ..registerSingleton<VerificationDeepLinkService>(links);
+    ..registerSingleton<VerificationDeepLinkService>(links)
+    ..registerSingleton<ProfileRepository>(profileRepository)
+    ..registerSingleton<MediaPicker>(picker)
+    ..registerSingleton<ProfileDraftStore>(drafts)
+    ..registerSingleton<AgeSyncService>(ageSync);
   addTearDown(getIt.reset);
 
   return TestDependencies(
@@ -206,5 +324,9 @@ Future<TestDependencies> setUpTestDependencies({bool seenOnboarding = false}) as
     repository: repository,
     mailLauncher: mail,
     deepLinks: links,
+    profileRepository: profileRepository,
+    mediaPicker: picker,
+    drafts: drafts,
+    ageSync: ageSync,
   );
 }
