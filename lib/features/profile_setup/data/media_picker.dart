@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:injectable/injectable.dart';
 import 'package:video_player/video_player.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:get_thumbnail_video/video_thumbnail.dart';
 
 import '../domain/media_rules.dart';
 
@@ -57,12 +57,12 @@ class MediaPicker {
   /// Vignette JPEG de la première image d'une vidéo, ou null si elle échoue.
   Future<String?> videoThumbnail(File file) async {
     try {
-      return await VideoThumbnail.thumbnailFile(
+      final xFile = await VideoThumbnail.thumbnailFile(
         video: file.path,
-        imageFormat: ImageFormat.JPEG,
         maxWidth: 360,
         quality: 75,
       );
+      return xFile.path;
     } catch (error) {
       debugPrint('Vignette impossible : $error');
       return null;

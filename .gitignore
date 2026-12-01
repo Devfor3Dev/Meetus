@@ -9,3 +9,5 @@ build
 coverage
 android/key.properties
 android/app/*.jks
+# Widget Preview related
+.widget_preview/

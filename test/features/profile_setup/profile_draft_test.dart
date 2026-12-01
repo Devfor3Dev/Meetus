@@ -7,11 +7,11 @@ import 'package:loveline/features/profile_setup/domain/verification_document.dar
 
 void main() {
   test('un brouillon survit à l’écriture puis à la lecture', () {
-    final draft = const ProfileDraft(
+    const draft = ProfileDraft(
       step: ProfileStep.interests,
       gender: Gender.female,
       filiereId: 'fast-physique',
-      interests: const {'foot-barca', 'plat-pate'},
+      interests: {'foot-barca', 'plat-pate'},
       bio: 'Salut',
       docType: VerificationDocType.studentCard,
       verificationDeferred: true,

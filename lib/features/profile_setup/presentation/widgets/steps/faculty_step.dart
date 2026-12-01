@@ -20,6 +20,7 @@ class FacultyStep extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref, Faculty faculty) async {
     await HapticFeedback.selectionClick();
+    if (!context.mounted) return;
     final selected = ref.read(profileSetupControllerProvider).draft.filiereId;
     final picked = await showModalBottomSheet<String>(
       context: context,

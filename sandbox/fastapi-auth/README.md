@@ -9,7 +9,7 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
 
 ---
 
-## 📋 Table des matières
+##  Table des matières
 
 - [Fonctionnalités & Architecture](#-fonctionnalités--architecture)
 - [Prérequis](#-prérequis)
@@ -24,7 +24,7 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
 
 ---
 
-## 🏗️ Fonctionnalités & Architecture
+## ️ Fonctionnalités & Architecture
 
 - **Gestion des sessions JWT :** Émission de jetons d'accès éphémères (`Bearer Token`) et de jetons de rafraîchissement sécurisés (`HttpOnly Cookie`).
 - **Rotation & Révocation :** Révocation automatique des sessions en cas de réutilisation frauduleuse de jetons.
@@ -34,7 +34,7 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
 
 ---
 
-## 🛠️ Prérequis
+##  Prérequis
 
 - **Python :** `>= 3.11`
 - **Pip** & **Virtualenv**
@@ -42,7 +42,7 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
 
 ---
 
-## 🚀 Installation & Démarrage Rapide
+##  Installation & Démarrage Rapide
 
 ### Option A : Exécution Native (Python / Virtualenv)
 
@@ -92,7 +92,7 @@ L'API sera accessible sur `http://localhost:8000`.
 
 ---
 
-## ⚙️ Configuration des Variables d'Environnement
+##  Configuration des Variables d'Environnement
 
 Le fichier `.env` accepte les paramètres suivants :
 
@@ -110,7 +110,7 @@ Le fichier `.env` accepte les paramètres suivants :
 
 ---
 
-## 📩 Simulation de l'e-mail du code OTP
+##  Simulation de l'e-mail du code OTP
 
 En environnement Sandbox local, l'envoi d'e-mails réels est désactivé. Le serveur écrit le code dans la **console terminal** :
 
@@ -125,7 +125,7 @@ Le code vaut dix minutes (`OTP_TTL_SECONDS`), cinq essais (`OTP_MAX_ATTEMPTS`), 
 
 ---
 
-## 🌐 Exposition Réseau & Tunnels (Ngrok)
+##  Exposition Réseau & Tunnels (Ngrok)
 
 Pour permettre à un **téléphone physique** de contacter le serveur Sandbox local :
 
@@ -141,7 +141,7 @@ Pour permettre à un **téléphone physique** de contacter le serveur Sandbox lo
 
 ---
 
-## 📡 Documentation des Endpoints API
+##  Documentation des Endpoints API
 
 Toutes les réponses d'erreur suivent le format standardisé `{"error": {"code": "...", "message": "..."}}`.
 
@@ -166,7 +166,7 @@ Toutes les réponses d'erreur suivent le format standardisé `{"error": {"code":
 
 ---
 
-## 🧪 Tests Automatisés & Qualité
+##  Tests Automatisés & Qualité
 
 Le projet Sandbox dispose d'une suite de 42 tests d'intégration couvrant le comportement complet des sessions et de la sécurité :
 
