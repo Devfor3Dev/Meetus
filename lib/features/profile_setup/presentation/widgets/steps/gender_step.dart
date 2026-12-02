@@ -33,7 +33,7 @@ class GenderStep extends ConsumerWidget {
         onPressed: controller.canContinue(ProfileStep.gender) ? controller.next : null,
       ),
       child: Column(
-        children: const [
+        children:  [
           Center(
             child: LottieAsset(
               name: AppAssets.lottieGender,

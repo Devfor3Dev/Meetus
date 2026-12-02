@@ -51,7 +51,9 @@ abstract final class FacultyCatalog {
         Filiere(id: 'flesh-atdr', name: 'Aménagement du territoire et développement régional'),
         Filiere(id: "flesh-LPMC", name: "communication"),
         Filiere(id: "flesh-LPTS", name: "Travail social"),
-        Filiere(id: 'flesh-LPSL', name: "Science du langage")
+        Filiere(id: 'flesh-LPSL', name: "Science du langage"),
+        Filiere(id: 'flesh-LPLEA', name: 'Langue étrangère appliquée'),
+        Filiere(id: 'flesh-sociologie', name: "Sociologie")
       ],
     ),
     Faculty(
@@ -63,6 +65,11 @@ abstract final class FacultyCatalog {
         Filiere(id: 'fdsp-droit-public', name: 'Droit public'),
         Filiere(id: 'fdsp-droit-prive', name: 'Droit privé'),
         Filiere(id: 'fdsp-sciences-politiques', name: 'Sciences politiques'),
+        Filiere(id: "fdsp-métier-admin-térritoriale", name: "Administration térritoriale"),
+        Filiere(id: "fdsp-LPAA", name: "Assistance administrative"),
+        Filiere(id: "fdsp-master-justice-droit", name: "MASTER-justice et droit du procès-contentieux judiciaire"),
+
+
       ],
     ),
     Faculty(
@@ -74,6 +81,9 @@ abstract final class FacultyCatalog {
         Filiere(id: 'faseg-economie', name: 'Sciences économiques'),
         Filiere(id: 'faseg-gestion', name: 'Sciences de gestion'),
         Filiere(id: 'faseg-planification', name: 'Planification du développement'),
+        Filiere(id: "", name: ""),
+        Filiere(id: "", name: ""),
+        Filiere(id: "" ,name: "")
       ],
     ),
     Faculty(
