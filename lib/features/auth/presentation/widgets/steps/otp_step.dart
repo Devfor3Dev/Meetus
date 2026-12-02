@@ -121,19 +121,23 @@ class _OtpStepState extends ConsumerState<OtpStep> with WidgetsBindingObserver {
             hasError: state.errorMessage != null,
             onCompleted: _submit,
           ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
+          const SizedBox(height: 16),
+          Row(
             children: [
-              TextLinkButton(
-                label: 'Ouvrir ma messagerie',
-                color: theme.colorScheme.primary,
-                onPressed: _openMail,
+              Expanded(
+                child: TextLinkButton(
+                  label: 'Coller le code',
+                  color: theme.colorScheme.primary,
+                  onPressed: state.isLoading ? null : _paste,
+                ),
               ),
-              TextLinkButton(
-                label: 'Coller le code',
-                color: theme.colorScheme.primary,
-                onPressed: state.isLoading ? null : _paste,
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextLinkButton(
+                  label: 'Ouvrir ma messagerie',
+                  color: theme.colorScheme.primary,
+                  onPressed: _openMail,
+                ),
               ),
             ],
           ),
