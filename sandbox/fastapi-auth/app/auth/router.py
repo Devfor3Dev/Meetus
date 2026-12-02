@@ -73,6 +73,7 @@ def register(
     return {"status": "otp_sent"}
 
 
+@router.post("/resend-verification", status_code=202)
 @router.post("/otp/resend", status_code=202)
 def resend_otp(
     payload: ResendIn,
