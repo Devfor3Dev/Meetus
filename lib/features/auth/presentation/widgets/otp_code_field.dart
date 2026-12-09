@@ -127,7 +127,7 @@ class _Cell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final border = error ? scheme.error : (active ? scheme.primary : scheme.outline);
+    final border = error ? scheme.error : (active ? Colors.white70 : scheme.outline);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 120),
@@ -138,9 +138,6 @@ class _Cell extends StatelessWidget {
         color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: border, width: active || error ? 2 : 1.5),
-        boxShadow: active
-            ? [BoxShadow(color: scheme.primary.withAlpha(0x59), blurRadius: 16, spreadRadius: 0)]
-            : null,
       ),
       child: ExcludeSemantics(
         child: Text(

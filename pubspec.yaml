@@ -27,11 +27,14 @@ dependencies:
   android_intent_plus: ^5.1.0
   app_links: ^6.3.2
   lottie: ^3.3.1
+  dotlottie_flutter: ^0.3.0
   flutter_svg: ^2.0.17
   image_picker: ^1.1.2
   video_player: ^2.9.5
-  get_thumbnail_video: ^0.7.3
+  video_thumbnail: ^0.5.6
   path: ^1.9.0
+  cached_network_image: ^3.4.1
+  flutter_cache_manager: ^3.4.1
 
 dev_dependencies:
   flutter_test:
@@ -46,6 +49,7 @@ flutter:
     - assets/images/onboarding/
     - assets/images/brand/
     - assets/images/faculties/
+    - assets/images/gender/
     - assets/icons/
     - assets/lottie/
   fonts:
@@ -61,3 +65,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/Exo2-Bold.ttf
           weight: 700
+
+dependency_overrides:
+  video_thumbnail:
+    git:
+      url: https://github.com/justsoft/video_thumbnail.git
+      ref: 6495029b31e31615cfa3f9c0f0408154c0767e5b

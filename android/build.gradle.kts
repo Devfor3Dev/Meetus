@@ -5,6 +5,7 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
@@ -20,6 +21,13 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+
+    if (name == "video_thumbnail") {
+        afterEvaluate {
+            val androidExt = extensions.findByName("android") as? com.android.build.gradle.BaseExtension
+            androidExt?.compileSdkVersion(34)
+        }
+    }
 
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
         val androidExt = project.extensions.findByName("android") as? com.android.build.gradle.BaseExtension

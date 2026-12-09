@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
 import '../animation/motion.dart';
-import 'asset_lookup.dart';
 
 /// Animation Lottie rangée dans `assets/lottie/`, trouvée par son nom, sans extension.
 ///
@@ -32,15 +31,19 @@ class LottieAsset extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final animate = !Motion.reduced(context);
-    return FutureBuilder<String?>(
-      future: AssetLookup.find(directory, name, const ['lottie', 'json']),
-      builder: (context, snapshot) {
-        final path = snapshot.data;
-        if (path == null) {
-          return SizedBox(width: width, height: height, child: Center(child: fallback));
-        }
+    final jsonPath = '$directory/$name.json';
+    final lottiePath = '$directory/$name.lottie';
+
+    return Lottie.asset(
+      jsonPath,
+      width: width,
+      height: height,
+      fit: fit,
+      repeat: repeat,
+      animate: animate,
+      errorBuilder: (context, error, stackTrace) {
         return Lottie.asset(
-          path,
+          lottiePath,
           width: width,
           height: height,
           fit: fit,

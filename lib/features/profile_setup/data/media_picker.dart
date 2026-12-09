@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:injectable/injectable.dart';
 import 'package:video_player/video_player.dart';
-import 'package:get_thumbnail_video/video_thumbnail.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 
 import '../domain/media_rules.dart';
 
@@ -62,7 +62,7 @@ class MediaPicker {
         maxWidth: 360,
         quality: 75,
       );
-      return xFile.path;
+      return xFile;
     } catch (error) {
       debugPrint('Vignette impossible : $error');
       return null;

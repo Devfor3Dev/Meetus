@@ -1,0 +1,446 @@
+{
+ "filieres": [
+  {
+   "slug": "flesh-anglais",
+   "name": "Anglais"
+  },
+  {
+   "slug": "flesh-histoire",
+   "name": "Histoire"
+  },
+  {
+   "slug": "flesh-geographie",
+   "name": "Géographie"
+  },
+  {
+   "slug": "flesh-lettres-modernes",
+   "name": "Lettres modernes"
+  },
+  {
+   "slug": "flesh-linguistique",
+   "name": "Linguistique"
+  },
+  {
+   "slug": "flesh-phissa",
+   "name": "Philosophie, anthropologie et sociologie"
+  },
+  {
+   "slug": "flesh-atdr",
+   "name": "Aménagement du territoire et développement régional"
+  },
+  {
+   "slug": "fdsp-droit-public",
+   "name": "Droit public"
+  },
+  {
+   "slug": "fdsp-droit-prive",
+   "name": "Droit privé"
+  },
+  {
+   "slug": "fdsp-sciences-politiques",
+   "name": "Sciences politiques"
+  },
+  {
+   "slug": "faseg-economie",
+   "name": "Sciences économiques"
+  },
+  {
+   "slug": "faseg-gestion",
+   "name": "Sciences de gestion"
+  },
+  {
+   "slug": "faseg-planification",
+   "name": "Planification du développement"
+  },
+  {
+   "slug": "fast-mathematiques",
+   "name": "Mathématiques"
+  },
+  {
+   "slug": "fast-physique",
+   "name": "Physique"
+  },
+  {
+   "slug": "fast-chimie",
+   "name": "Chimie"
+  },
+  {
+   "slug": "fast-multimedia",
+   "name": "Métiers du multimédia et d’Internet"
+  },
+  {
+   "slug": "fss-sante",
+   "name": "Sciences de la santé"
+  },
+  {
+   "slug": "isma-agriculture",
+   "name": "Métiers de l’agriculture"
+  },
+  {
+   "slug": "ispau-pedagogie",
+   "name": "Sciences pédagogiques et administration universitaire"
+  }
+ ],
+ "interests": [
+  {
+   "slug": "foot-barca",
+   "name": "Team Barça"
+  },
+  {
+   "slug": "foot-real",
+   "name": "Team Real"
+  },
+  {
+   "slug": "plat-pate",
+   "name": "Team pâte"
+  },
+  {
+   "slug": "plat-riz",
+   "name": "Team riz"
+  },
+  {
+   "slug": "rythme-matin",
+   "name": "Lève-tôt"
+  },
+  {
+   "slug": "rythme-nuit",
+   "name": "Oiseau de nuit"
+  },
+  {
+   "slug": "contact-vocal",
+   "name": "Messages vocaux"
+  },
+  {
+   "slug": "contact-appel",
+   "name": "Appels"
+  },
+  {
+   "slug": "ecran-nollywood",
+   "name": "Nollywood"
+  },
+  {
+   "slug": "ecran-kdrama",
+   "name": "Séries coréennes"
+  },
+  {
+   "slug": "musique-afrobeats",
+   "name": "Afrobeats"
+  },
+  {
+   "slug": "musique-amapiano",
+   "name": "Amapiano"
+  },
+  {
+   "slug": "heure-ponctuel",
+   "name": "Toujours à l’heure"
+  },
+  {
+   "slug": "heure-retard",
+   "name": "Toujours en retard"
+  },
+  {
+   "slug": "etre-artiste",
+   "name": "Artiste dans l’âme"
+  },
+  {
+   "slug": "etre-photographe",
+   "name": "Photographe du dimanche"
+  },
+  {
+   "slug": "etre-cinephile",
+   "name": "Cinéphile"
+  },
+  {
+   "slug": "etre-bavard",
+   "name": "Bavard"
+  },
+  {
+   "slug": "etre-timide",
+   "name": "Timide au début"
+  },
+  {
+   "slug": "etre-rire",
+   "name": "Rire à pleine voix"
+  },
+  {
+   "slug": "etre-debats",
+   "name": "Débats interminables"
+  },
+  {
+   "slug": "etre-romantique",
+   "name": "Romantique en secret"
+  },
+  {
+   "slug": "etre-curieux",
+   "name": "Toujours une question"
+  },
+  {
+   "slug": "etre-casanier",
+   "name": "Casanier"
+  },
+  {
+   "slug": "musique-coupe-decale",
+   "name": "Coupé-décalé"
+  },
+  {
+   "slug": "musique-rap-fr",
+   "name": "Rap français"
+  },
+  {
+   "slug": "musique-rap-us",
+   "name": "Rap US"
+  },
+  {
+   "slug": "musique-rnb",
+   "name": "RnB"
+  },
+  {
+   "slug": "musique-gospel",
+   "name": "Gospel et louange"
+  },
+  {
+   "slug": "musique-reggae",
+   "name": "Reggae"
+  },
+  {
+   "slug": "musique-rumba",
+   "name": "Rumba congolaise"
+  },
+  {
+   "slug": "musique-togo",
+   "name": "Musique togolaise"
+  },
+  {
+   "slug": "musique-concerts",
+   "name": "Concerts et festivals"
+  },
+  {
+   "slug": "musique-chanter",
+   "name": "Chanter sous la douche"
+  },
+  {
+   "slug": "ecran-anime",
+   "name": "Animés"
+  },
+  {
+   "slug": "ecran-turques",
+   "name": "Séries turques"
+  },
+  {
+   "slug": "ecran-telenovelas",
+   "name": "Telenovelas"
+  },
+  {
+   "slug": "ecran-action",
+   "name": "Films d’action"
+  },
+  {
+   "slug": "ecran-standup",
+   "name": "Stand-up et humour"
+  },
+  {
+   "slug": "ecran-memes",
+   "name": "Mèmes"
+  },
+  {
+   "slug": "ecran-youtube",
+   "name": "YouTubeurs africains"
+  },
+  {
+   "slug": "ecran-docs",
+   "name": "Documentaires"
+  },
+  {
+   "slug": "sport-premier-league",
+   "name": "Premier League"
+  },
+  {
+   "slug": "sport-ldc",
+   "name": "Ligue des champions"
+  },
+  {
+   "slug": "sport-quartier",
+   "name": "Foot de quartier"
+  },
+  {
+   "slug": "sport-efootball",
+   "name": "eFootball sur téléphone"
+  },
+  {
+   "slug": "sport-basket",
+   "name": "Basket"
+  },
+  {
+   "slug": "sport-muscu",
+   "name": "Muscu"
+  },
+  {
+   "slug": "sport-running",
+   "name": "Course à pied"
+  },
+  {
+   "slug": "sport-boxe",
+   "name": "Boxe et arts martiaux"
+  },
+  {
+   "slug": "sport-evala",
+   "name": "Evala et lutte traditionnelle"
+  },
+  {
+   "slug": "assiette-sauce-graine",
+   "name": "Sauce graine"
+  },
+  {
+   "slug": "assiette-gboma",
+   "name": "Gboma dessi"
+  },
+  {
+   "slug": "assiette-alloco",
+   "name": "Alloco et poisson braisé"
+  },
+  {
+   "slug": "assiette-brochettes",
+   "name": "Brochettes du soir"
+  },
+  {
+   "slug": "assiette-bissap",
+   "name": "Jus de bissap"
+  },
+  {
+   "slug": "assiette-cuisine",
+   "name": "Cuisiner pour les autres"
+  },
+  {
+   "slug": "assiette-patisserie",
+   "name": "Pâtisserie"
+  },
+  {
+   "slug": "assiette-cafe",
+   "name": "Café du matin"
+  },
+  {
+   "slug": "business-entrepreneur",
+   "name": "Entrepreneuriat"
+  },
+  {
+   "slug": "business-tontine",
+   "name": "Tontine et épargne"
+  },
+  {
+   "slug": "business-crypto",
+   "name": "Crypto et trading"
+  },
+  {
+   "slug": "business-freelance",
+   "name": "Freelance"
+  },
+  {
+   "slug": "business-whatsapp",
+   "name": "Je vends sur WhatsApp"
+  },
+  {
+   "slug": "business-agri",
+   "name": "Agriculture et élevage"
+  },
+  {
+   "slug": "business-asso",
+   "name": "Associations étudiantes"
+  },
+  {
+   "slug": "business-politique",
+   "name": "Politique et débats citoyens"
+  },
+  {
+   "slug": "style-friperie",
+   "name": "Chasseur de friperie"
+  },
+  {
+   "slug": "style-sneakers",
+   "name": "Sneakers"
+  },
+  {
+   "slug": "style-pagne",
+   "name": "Pagne et couture sur mesure"
+  },
+  {
+   "slug": "style-coiffure",
+   "name": "Tresses et coiffure"
+  },
+  {
+   "slug": "style-parfums",
+   "name": "Parfums"
+  },
+  {
+   "slug": "style-skincare",
+   "name": "Soins de la peau"
+  },
+  {
+   "slug": "style-afro",
+   "name": "Mode afro"
+  },
+  {
+   "slug": "tech-gaming",
+   "name": "Jeux sur mobile"
+  },
+  {
+   "slug": "tech-code",
+   "name": "Code et développement"
+  },
+  {
+   "slug": "tech-montage",
+   "name": "Montage vidéo"
+  },
+  {
+   "slug": "tech-ia",
+   "name": "Intelligence artificielle"
+  },
+  {
+   "slug": "tech-createur",
+   "name": "Créateur de contenu"
+  },
+  {
+   "slug": "tech-tiktok",
+   "name": "TikTok sans fin"
+  },
+  {
+   "slug": "dehors-rando",
+   "name": "Randonnée dans les monts Kabyè"
+  },
+  {
+   "slug": "dehors-moto",
+   "name": "Balade à moto"
+  },
+  {
+   "slug": "dehors-soirees",
+   "name": "Soirées entre amis"
+  },
+  {
+   "slug": "dehors-traditions",
+   "name": "Traditions et fêtes du village"
+  },
+  {
+   "slug": "dehors-karaoke",
+   "name": "Karaoké"
+  },
+  {
+   "slug": "valeurs-chretien",
+   "name": "Foi chrétienne"
+  },
+  {
+   "slug": "valeurs-musulman",
+   "name": "Foi musulmane"
+  },
+  {
+   "slug": "valeurs-spirituel",
+   "name": "Spiritualité"
+  },
+  {
+   "slug": "valeurs-benevolat",
+   "name": "Bénévolat et entraide"
+  },
+  {
+   "slug": "valeurs-famille",
+   "name": "Famille avant tout"
+  }
+ ]
+}

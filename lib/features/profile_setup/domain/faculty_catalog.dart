@@ -67,7 +67,10 @@ abstract final class FacultyCatalog {
         Filiere(id: 'fdsp-sciences-politiques', name: 'Sciences politiques'),
         Filiere(id: "fdsp-métier-admin-térritoriale", name: "Administration térritoriale"),
         Filiere(id: "fdsp-LPAA", name: "Assistance administrative"),
-        Filiere(id: "fdsp-master-justice-droit", name: "MASTER-justice et droit du procès-contentieux judiciaire"),
+        Filiere(id: "fdsp-master-justice-droit", name: "Master: recherche justice et droit du procès-contentieux judiciaire"),
+        Filiere(id: 'fdsp-master-science-po-gouv-po', name: 'Master: recherche en science politiques-Gouvernance internationale'),
+        Filiere(id: 'fdsp-master-science-po-gouv-inter', name: 'Master: recherche en science politiques-Gouvernance politique'),
+
 
 
       ],
@@ -78,12 +81,12 @@ abstract final class FacultyCatalog {
       name: 'Sciences Économiques et de Gestion',
       tint: Color(0xFFB8892E),
       filieres: [
-        Filiere(id: 'faseg-economie', name: 'Sciences économiques'),
-        Filiere(id: 'faseg-gestion', name: 'Sciences de gestion'),
-        Filiere(id: 'faseg-planification', name: 'Planification du développement'),
-        Filiere(id: "", name: ""),
-        Filiere(id: "", name: ""),
-        Filiere(id: "" ,name: "")
+        Filiere(id: 'faseg-economie', name: 'Économie '),
+        Filiere(id: 'faseg-gestion', name: 'Gestion'),
+        Filiere(id: 'faseg-planification', name: 'Planification, Suivi-Evaluation des programmes et Projets de Développement Local'),
+        Filiere(id: "faseg-admin-entreprise", name: "Administration des Entreprises"),
+        Filiere(id: "faseg-master-plan-dev", name: "Master: Planification du développement"),
+        Filiere(id: "faseg-master-admin-entreprise", name: "Master: Administration des entreprise"),
       ],
     ),
     Faculty(
@@ -93,9 +96,18 @@ abstract final class FacultyCatalog {
       tint: Color(0xFF2E8F8A),
       filieres: [
         Filiere(id: 'fast-mathematiques', name: 'Mathématiques'),
-        Filiere(id: 'fast-physique', name: 'Physique'),
+        Filiere(id: 'fast-ens-mathematiques', name: 'Enseignement de Mathématiques'),
+        Filiere(id: 'fast-physique', name: 'Sciences Physiques'),
+        Filiere(id: 'fast-ens-physique', name: 'Enseignement de Sciences Physiques'),
         Filiere(id: 'fast-chimie', name: 'Chimie'),
+        Filiere(id: "fast-ctrl-qualité", name: "Contrôle Qualité et Sécurité Sanitaire des Aliments"),
+        Filiere(id: "fast-statistique", name: "Statistique"),
+        Filiere(id: "fast-svt", name: 'Science de la Vie et de la Terre'),
+        Filiere(id: "fast-ens-svt", name: "Enseignement en Science de la Vie et de la terre et Physique-chimie"),
         Filiere(id: 'fast-multimedia', name: 'Métiers du multimédia et d’Internet'),
+        Filiere(id: "fast-lcap", name: 'Chimie, Agroalimentaires et Pharmacologiques'),
+        Filiere(id: "fast-chimie-eau-env", name: 'Chimie, Eau, Assainissement'),
+        Filiere(id: "fast-master-eau", name: "Master: Gestion de l'eau et de l'environnement"),
       ],
     ),
     Faculty(
@@ -105,6 +117,22 @@ abstract final class FacultyCatalog {
       tint: Color(0xFF3F8F4E),
       filieres: [
         Filiere(id: 'fss-sante', name: 'Sciences de la santé'),
+        Filiere(id: 'fss-medecine', name: 'Médecine'),
+        Filiere(id: 'fss-pharmacie', name: 'Pharmacie'),
+      ],
+    ),
+    Faculty(
+      id: 'enp',
+      sigle: 'ENP',
+      name: 'École Nationale Polytechnique',
+      tint: Color(0xFF1B4965),
+      filieres: [
+        Filiere(id: 'enp-genie-civil', name: 'Génie Civil'),
+        Filiere(id: 'enp-genie-electrique', name: 'Génie Électrique'),
+        Filiere(id: 'enp-genie-mecanique', name: 'Génie Mécanique'),
+        Filiere(id: 'enp-genie-logiciel', name: 'Génie Logiciel'),
+        Filiere(id: 'enp-cyber', name: 'Sécurité informatique et Cybersécurité'),
+        Filiere(id: 'enp-maintenance', name: 'S'),
       ],
     ),
     Faculty(
@@ -123,22 +151,20 @@ abstract final class FacultyCatalog {
       tint: Color(0xFF5B5FC7),
       filieres: [
         Filiere(
-            id: 'ispau-pedagogie', 
-            name: 'Sciences pédagogiques et administration universitaire'
+          id: 'ispau-pedagogie',
+          name: 'Sciences pédagogiques et administration universitaire',
         ),
-
       ],
     ),
     Faculty(
-      id: "ceproduc",
-      sigle: "CEPRODUC",
-      name: "Centre d'Excellence en Protection Durable Des cultures",
+      id: 'ceproduc',
+      sigle: 'CEPRODUC',
+      name: 'Centre d’Excellence en Protection Durable des Cultures',
       tint: Color(0xFF5BC79C),
       filieres: [
-        Filiere(id: "none", name: "nothing")
-      ]
-
-    )
+        Filiere(id: 'ceproduc-protection', name: 'Protection durable des cultures'),
+      ],
+    ),
   ];
 
   static Faculty? facultyById(String id) {

@@ -24,6 +24,10 @@ import '../../features/profile_setup/data/age_sync_service.dart' as _i901;
 import '../../features/profile_setup/data/media_picker.dart' as _i902;
 import '../../features/profile_setup/data/profile_draft_store.dart' as _i903;
 import '../../features/profile_setup/data/profile_repository.dart' as _i904;
+import '../../features/swipe/data/event_tracker.dart' as _i911;
+import '../../features/swipe/data/media_cache.dart' as _i912;
+import '../../features/swipe/data/swipe_outbox.dart' as _i913;
+import '../../features/swipe/data/swipe_repository.dart' as _i914;
 import '../network/dio_client.dart' as _i667;
 import '../storage/auth_session_store.dart' as _i861;
 import '../storage/local_preferences_service.dart' as _i441;
@@ -81,6 +85,15 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i441.LocalPreferencesService>(),
           gh<_i904.ProfileRepository>(),
           gh<_i861.AuthSessionStore>(),
+        ));
+    gh.lazySingleton<_i912.MediaCache>(() => _i912.MediaCache());
+    gh.lazySingleton<_i914.SwipeRepository>(
+        () => _i914.HttpSwipeRepository(gh<_i361.Dio>()));
+    gh.lazySingleton<_i913.SwipeOutbox>(
+        () => _i913.SwipeOutbox(gh<_i441.LocalPreferencesService>()));
+    gh.lazySingleton<_i911.EventTracker>(() => _i911.EventTracker(
+          gh<_i441.LocalPreferencesService>(),
+          gh<_i914.SwipeRepository>(),
         ));
     return this;
   }

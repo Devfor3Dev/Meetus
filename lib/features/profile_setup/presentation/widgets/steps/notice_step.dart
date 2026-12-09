@@ -19,15 +19,14 @@ class NoticeStep extends ConsumerWidget {
     return SetupScaffold(
       step: ProfileStep.notice,
       title: 'Avant de commencer,\nune règle.',
-      subtitle: 'Loveline est réservé aux étudiants de l’université. Donc on se reserve le droit de tout vérifier',
-      footer: PrimaryButton(label: 'J’ai compris', onPressed: controller.acknowledgeNotice),
+      subtitle: 'Loveline est strictement réservé aux étudiants. Tout profil fait l’objet de vérifications rigoureuses.',
+      footer: PrimaryButton(label: 'J’ai compris et j’accepte', onPressed: controller.acknowledgeNotice),
       child: const NoticeBanner(
-        title: 'Tout ce que tu renseignes sera vérifié.',
+        title: 'CONTRÔLE ET BANNISSEMENT DÉFINITIF',
         lines: [
-          'On te demandera un document : carte d’étudiant, fiche d’inscription, '
-              'fiche d’UE ou tout autre document valable.',
-          'Entre uniquement des informations vraies. Un profil qui ne correspond pas '
-              'à ton document sera refusé.',
+          'Toute tentative d’usurpation ou de fausse déclaration entraînera le BANNISSEMENT DÉFINITIF de ton compte.',
+          'Un document officiel (Carte d’étudiant, Fiche d’inscription ou d’UE) sera obligatoirement exigé.',
+          'Renseigne uniquement tes vraies informations. Tout profil suspect sera supprimé sans préavis.',
         ],
       ),
     );

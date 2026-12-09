@@ -5,7 +5,7 @@ abstract final class Routes {
   /// Création du profil : genre, âge, filière, intérêts, médias, vérification, bienvenue.
   static const String profileSetup = '/setup';
 
-  /// Destination finale de cette partie du projet. Écran noir pour l'instant.
+  /// Accueil : le swipe.
   static const String home = '/home';
 
   const Routes._();

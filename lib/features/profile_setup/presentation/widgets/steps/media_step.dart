@@ -64,7 +64,7 @@ class MediaStep extends ConsumerWidget {
     final ready = media.isSatisfied(kind);
 
     final String hint = uploading
-        ? 'Envoi en cours…'
+        ? 'Traitement en cours…'
         : media.hasFailed(kind)
             ? 'Un fichier n’est pas parti. Touche-le pour réessayer.'
             : items.length < MediaRules.minCount(kind)
@@ -87,24 +87,51 @@ class MediaStep extends ConsumerWidget {
         label: uploading ? 'Envoi en cours…' : 'Continuer',
         onPressed: ready ? setup.next : null,
       ),
-      child: GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: _isVideo ? 9 / 16 : 3 / 4,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < max; i++)
-            MediaSlot(
+          // Case principale (Photo de profil / Vidéo d'accroche)
+          SizedBox(
+            height: _isVideo ? 210 : 190,
+            width: double.infinity,
+            child: MediaSlot(
               kind: kind,
-              index: i,
-              item: i < items.length ? items[i] : null,
+              index: 0,
+              item: items.isNotEmpty ? items[0] : null,
               enabled: true,
               onAdd: () => _chooseSource(context, ref),
-              onRemove: () => mediaController.remove(items[i].localId),
-              onRetry: () => mediaController.retry(items[i].localId),
+              onRemove: () => mediaController.remove(items[0].localId),
+              onRetry: () => mediaController.retry(items[0].localId),
             ),
+          ),
+          const SizedBox(height: 14),
+          if (max > 1) ...[
+            Text(
+              _isVideo ? 'Vidéos complémentaires' : 'Photos complémentaires',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: _isVideo ? 16 / 10 : 4 / 3,
+              children: [
+                for (var i = 1; i < max; i++)
+                  MediaSlot(
+                    kind: kind,
+                    index: i,
+                    item: i < items.length ? items[i] : null,
+                    enabled: true,
+                    onAdd: () => _chooseSource(context, ref),
+                    onRemove: () => mediaController.remove(items[i].localId),
+                    onRetry: () => mediaController.retry(items[i].localId),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

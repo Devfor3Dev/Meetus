@@ -1,0 +1,9 @@
+# Les dépendances de l'app intelligence (numpy, Pillow, scikit-learn) sont maintenant dans requirements.txt.
+# Ce fichier ne garde que ce qui est facultatif.
+#
+# Embeddings locaux des bios, à la place d'une API distante (voir docs/data/pipeline-donnees.md) :
+# sentence-transformers
+# Évaluation hors politique des futurs modèles (nécessite les probabilités d'affichage journalisées) :
+# obp
+# Classement appris quand il y aura beaucoup de swipes :
+# lightgbm

@@ -5,8 +5,7 @@ import 'package:injectable/injectable.dart';
 import '../../../core/network/api_config.dart';
 import '../domain/auth_exception.dart';
 
-/// Obtient un jeton d'identité Google. fichier de l'application qui touche
-/// au paquet google_sign_in
+/// Obtient un jeton d'identité Google.
 @lazySingleton
 class GoogleIdTokenSource {
   Future<void>? _initialization;
@@ -15,7 +14,6 @@ class GoogleIdTokenSource {
     return _initialization ??= GoogleSignIn.instance
         .initialize(serverClientId: ApiConfig.googleServerClientId)
         .catchError((Object error) {
-      // On ne garde pas une initialisation ratée en cache
       _initialization = null;
       throw error;
     });
@@ -23,14 +21,11 @@ class GoogleIdTokenSource {
 
   Future<String> fetchIdToken() async {
     if (ApiConfig.googleServerClientId.isEmpty) {
-      debugPrint('GOOGLE_SERVER_CLIENT_ID manquant : voir le README, section Google.');
+      debugPrint('GOOGLE_SERVER_CLIENT_ID manquant.');
       throw AuthException.providerUnavailable('Google');
     }
     try {
       await _ensureInitialized();
-      if (!GoogleSignIn.instance.supportsAuthenticate()) {
-        throw AuthException.providerUnavailable('Google');
-      }
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
       if (idToken == null || idToken.isEmpty) throw AuthException.generic();
@@ -39,8 +34,11 @@ class GoogleIdTokenSource {
       if (error.code == GoogleSignInExceptionCode.canceled) {
         throw AuthException.cancelled();
       }
-      debugPrint('Connexion Google impossible : ${error.code}');
+      debugPrint('Connexion Google impossible (${error.code}) : vérifiez la clé SHA-1 et le client ID Web.');
       throw AuthException.providerUnavailable('Google');
+    } catch (error) {
+      debugPrint('Erreur Google Sign-In : $error');
+      throw AuthException.generic();
     }
   }
 

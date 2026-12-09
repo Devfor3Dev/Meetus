@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/screens/auth_flow_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/profile_setup/presentation/screens/profile_setup_screen.dart';
+import '../../features/swipe/presentation/screens/swipe_screen.dart';
 import '../di/injection.dart';
 import '../storage/auth_session_store.dart';
 import '../storage/local_preferences_service.dart';
@@ -34,7 +35,7 @@ GoRouter buildAppRouter() {
       GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: Routes.auth, builder: (context, state) => const AuthFlowScreen()),
       GoRoute(path: Routes.profileSetup, builder: (context, state) => const ProfileSetupScreen()),
-      GoRoute(path: Routes.home, builder: (context, state) => const _HomePlaceholder()),
+      GoRoute(path: Routes.home, builder: (context, state) => const SwipeScreen()),
     ],
   );
 }
@@ -64,14 +65,4 @@ String? resolveRedirect({
     return location == Routes.onboarding ? null : Routes.onboarding;
   }
   return location == Routes.auth ? null : Routes.auth;
-}
-
-/// Accueil : écran noir tant que le fil de swipe n'existe pas.
-class _HomePlaceholder extends StatelessWidget {
-  const _HomePlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(backgroundColor: Colors.black, body: SizedBox.expand());
-  }
 }

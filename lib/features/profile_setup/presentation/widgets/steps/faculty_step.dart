@@ -266,10 +266,10 @@ class _FiliereRow extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 56),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: selected ? scheme.primary.withAlpha(0x26) : colors.glass,
+                color: selected ? const Color(0x22FFFFFF) : colors.glass,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: selected ? scheme.primary : colors.glassBorder,
+                  color: selected ? Colors.white70 : colors.glassBorder,
                   width: selected ? 2 : 1,
                 ),
               ),
@@ -281,7 +281,7 @@ class _FiliereRow extends StatelessWidget {
                       style: theme.textTheme.titleMedium?.copyWith(color: scheme.onSurface),
                     ),
                   ),
-                  if (selected) Icon(Icons.check_circle, color: scheme.primary),
+                  if (selected) const Icon(Icons.check_circle, color: Colors.white70),
                 ],
               ),
             ),

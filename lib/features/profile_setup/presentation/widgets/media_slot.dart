@@ -44,7 +44,7 @@ class MediaSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = item;
-    if (current == null) return _Empty(kind: kind, enabled: enabled, onAdd: onAdd);
+    if (current == null) return _Empty(kind: kind, index: index, enabled: enabled, onAdd: onAdd);
     return _Filled(
       kind: kind,
       index: index,
@@ -57,9 +57,10 @@ class MediaSlot extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.kind, required this.enabled, required this.onAdd});
+  const _Empty({required this.kind, required this.index, required this.enabled, required this.onAdd});
 
   final MediaKind kind;
+  final int index;
   final bool enabled;
   final VoidCallback onAdd;
 
@@ -74,18 +75,25 @@ class _Empty extends StatelessWidget {
       MediaKind.document => (AppAssets.lottieDocumentIcon, Icons.description_outlined),
     };
 
+    final label = index == 0 && kind != MediaKind.document
+        ? (kind == MediaKind.photo ? 'Ajouter la photo de profil' : 'Ajouter la vidéo d’accroche')
+        : 'Ajouter';
+
     return Opacity(
       opacity: enabled ? 1 : 0.45,
       child: Pressable(
         onPressed: enabled ? onAdd : null,
-        semanticLabel: 'Ajouter ${MediaSlot._noun(kind)}',
+        semanticLabel: label,
         borderRadius: BorderRadius.circular(18),
         child: ExcludeSemantics(
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: colors.glass,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: scheme.outline.withAlpha(0xA0), width: 1.5),
+              border: Border.all(
+                color: index == 0 ? Colors.white70 : scheme.outline.withAlpha(0xA0),
+                width: index == 0 ? 2 : 1.5,
+              ),
             ),
             child: Center(
               child: Column(
@@ -93,12 +101,19 @@ class _Empty extends StatelessWidget {
                 children: [
                   LottieAsset(
                     name: lottie,
-                    width: 52,
-                    height: 52,
-                    fallback: Icon(icon, size: 32, color: scheme.primary),
+                    width: index == 0 ? 64 : 52,
+                    height: index == 0 ? 64 : 52,
+                    fallback: Icon(icon, size: index == 0 ? 40 : 32, color: Colors.white70),
                   ),
-                  const SizedBox(height: 4),
-                  Text('Ajouter', style: theme.textTheme.labelMedium),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: index == 0 ? Colors.white : scheme.onSurface,
+                      fontWeight: index == 0 ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
                 ],
               ),
             ),

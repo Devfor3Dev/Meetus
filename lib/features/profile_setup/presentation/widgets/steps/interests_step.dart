@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../core/constants/app_assets.dart';
+import '../../../../../core/widgets/dotlottie_asset.dart';
 import '../../../../../core/widgets/primary_button.dart';
 import '../../../application/profile_setup_controller.dart';
 import '../../../domain/interest_catalog.dart';
@@ -29,18 +31,29 @@ class InterestsStep extends ConsumerWidget {
     return SetupScaffold(
       step: ProfileStep.interests,
       title: 'Qu’est-ce qui\nte ressemble ?',
-      subtitle: 'Entre ${InterestCatalog.minSelected} et ${InterestCatalog.maxSelected}. '
+      subtitle:
+          'Entre ${InterestCatalog.minSelected} et ${InterestCatalog.maxSelected}. '
           'Pas de bonne réponse, juste les tiennes.',
       onBack: controller.back,
       errorMessage: state.errorMessage,
       footerNote: note,
       footer: PrimaryButton(
         label: 'Continuer',
-        onPressed: controller.canContinue(ProfileStep.interests) ? controller.next : null,
+        onPressed: controller.canContinue(ProfileStep.interests)
+            ? controller.next
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Center(
+            child: DotLottieAsset(
+              name: AppAssets.lottieInterests,
+              fallback: Icon(Icons.interests_outlined, size: 56),
+              height: 140,
+            ),
+          ),
+          const SizedBox(height: 20),
           Text('Choisis ton camp', style: theme.textTheme.titleLarge),
           const SizedBox(height: 14),
           for (final duel in InterestCatalog.duels) ...[

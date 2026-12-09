@@ -34,7 +34,7 @@ class GlassCard extends StatelessWidget {
         color: fill,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: selected ? theme.colorScheme.primary : colors.glassBorder,
+          color: selected ? Colors.white70 : colors.glassBorder,
           width: selected ? 2 : 1,
         ),
       ),

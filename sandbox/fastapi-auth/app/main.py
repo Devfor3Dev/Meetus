@@ -10,6 +10,7 @@ from app.auth.providers import FacebookVerifier, GoogleVerifier, TokenVerifier
 from app.config import Settings, get_settings
 from app.database import make_engine
 from app.errors import install_error_handlers
+from app.feed import router as feed_router
 from app.profile import router as profile_router
 
 
@@ -39,6 +40,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(auth_router.router)
     app.include_router(profile_router.router)
+    app.include_router(feed_router.router)
     return app
 
 

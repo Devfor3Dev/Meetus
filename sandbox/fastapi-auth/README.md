@@ -30,6 +30,7 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
 - **Rotation & Révocation :** Révocation automatique des sessions en cas de réutilisation frauduleuse de jetons.
 - **Support Multi-fournisseurs :** Validation des jetons d'identité Google et Facebook avec vérification côté serveur.
 - **Sécurité anti-brute-force :** Verrouillage automatique des comptes après 5 échecs consécutifs.
+- **Fil de profils :** Cartes, médias, préférences, swipes, matchs, blocages, signalements et quotas de démonstration.
 - **Base de données polyvalente :** Fonctionne nativement sur **SQLite** en développement local, ou **PostgreSQL** via Docker Compose.
 
 ---
@@ -163,12 +164,23 @@ Toutes les réponses d'erreur suivent le format standardisé `{"error": {"code":
 | `POST /auth/logout` | `POST` | Révocation de la session en cours. |
 | `GET /auth/me` | `GET` | Récupère le profil de l'utilisateur connecté. |
 | `PATCH /auth/me` | `PATCH` | Met à jour le nom et prénom de l'utilisateur. |
+| `GET /feed/` | `GET` | Renvoie des cartes pour les profils complets compatibles, avec leurs médias. |
+| `GET /feed/preferences/` | `GET` | Lit les filtres d'âge, de vérification et de filière. |
+| `PUT /feed/preferences/` | `PUT` | Modifie ces filtres. |
+| `POST /feed/swipes/` | `POST` | Enregistre un like, un pass ou un super like et crée le match réciproque. |
+| `POST /feed/rewind/`, `/feed/boost/` | `POST` | Annule un swipe récent ou active un boost. |
+| `GET /feed/entitlements/` | `GET` | Renvoie les quotas du plan sandbox `medium`. |
+| `POST /feed/block/`, `/feed/report/` | `POST` | Bloque ou signale un profil. |
+| `GET /feed/media/{id}` | `GET` | Sert le média avec l'URL temporaire signée renvoyée dans la carte. |
+| `POST /events/` | `POST` | Valide et stocke les événements envoyés par l'application. |
+
+Le fil n'invente pas de profils : il ne renvoie que les comptes ayant terminé leur profil, ajouté au moins une photo ou vidéo, et correspondant aux critères des deux personnes. Si aucun autre compte ne remplit ces conditions, `items` est simplement vide. Les URLs de média sont absolues et signées pour une heure afin que le lecteur Flutter puisse charger photos et vidéos sans en-tête JWT. Lancez `alembic upgrade head` pour créer les tables nécessaires au feed.
 
 ---
 
 ##  Tests Automatisés & Qualité
 
-Le projet Sandbox dispose d'une suite de 42 tests d'intégration couvrant le comportement complet des sessions et de la sécurité :
+La suite sandbox couvre l'authentification, les profils et le feed avec des tests d'intégration :
 
 ```bash
 # Exécuter l'ensemble des tests Pytest

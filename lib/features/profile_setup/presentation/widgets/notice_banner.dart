@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/glass_card.dart';
-
-/// Bandeau d'avertissement sur la vérification d'identité. Posé au début du parcours
-/// et rappelé à l'étape des documents.
 class NoticeBanner extends StatelessWidget {
   const NoticeBanner({super.key, required this.title, required this.lines});
 
@@ -13,41 +9,65 @@ class NoticeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
-    return Semantics(
-      container: true,
-      child: GlassCard(
-        tint: scheme.primary,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: scheme.primary.withAlpha(0x2E),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161618),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFFB703), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x33FFB703),
+                ),
+                child: const Icon(Icons.gavel_rounded, color: Color(0xFFFFB703), size: 26),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Icon(Icons.verified_user_outlined, color: scheme.primary, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Divider(color: Color(0x33FFFFFF), height: 1),
+          const SizedBox(height: 16),
+          for (final line in lines) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: Icon(Icons.report_problem_outlined, color: Color(0xFFFFB703), size: 16),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    line,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFFE0E0E0),
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.textTheme.titleLarge),
-                  for (final line in lines) ...[
-                    const SizedBox(height: 10),
-                    Text(line, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurface)),
-                  ],
-                ],
-              ),
-            ),
+            const SizedBox(height: 12),
           ],
-        ),
+        ],
       ),
     );
   }

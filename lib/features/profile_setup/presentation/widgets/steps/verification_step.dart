@@ -193,10 +193,10 @@ class _DocTypeRow extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 56),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: selected ? scheme.primary.withAlpha(0x26) : colors.glass,
+                color: selected ? const Color(0x22FFFFFF) : colors.glass,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: selected ? scheme.primary : colors.glassBorder,
+                  color: selected ? Colors.white70 : colors.glassBorder,
                   width: selected ? 2 : 1,
                 ),
               ),
@@ -210,7 +210,7 @@ class _DocTypeRow extends StatelessWidget {
                   ),
                   Icon(
                     selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                    color: selected ? scheme.primary : scheme.outline,
+                    color: selected ? Colors.white70 : scheme.outline,
                   ),
                 ],
               ),

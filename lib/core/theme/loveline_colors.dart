@@ -55,9 +55,9 @@ class LovelineColors extends ThemeExtension<LovelineColors> {
     superLike: Palette.superLike,
     online: Palette.online,
     glowPrimary: Palette.glowWine,
-    glowPrimaryAlpha: 0.52,
+    glowPrimaryAlpha: 0.22,
     glowSecondary: Palette.glowFlame,
-    glowSecondaryAlpha: 0.20,
+    glowSecondaryAlpha: 0.12,
     glass: Color(0x0FFFFFFF),
     glassBorder: Color(0x1AFFFFFF),
   );

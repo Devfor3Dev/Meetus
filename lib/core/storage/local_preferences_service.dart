@@ -38,6 +38,14 @@ class LocalPreferencesService {
   Future<void> setLastSyncedAge(int age) => _prefs.setInt(AppStorageKeys.lastSyncedAge, age);
 
   Future<void> clearLastSyncedAge() => _prefs.remove(AppStorageKeys.lastSyncedAge);
+
+  /// Lecture et écriture d'un texte brut sous une clé, pour les files d'attente hors ligne
+  /// (swipes et événements en attente d'envoi).
+  String? getRaw(String key) => _prefs.getString(key);
+
+  Future<void> setRaw(String key, String value) => _prefs.setString(key, value);
+
+  Future<void> removeRaw(String key) => _prefs.remove(key);
 }
 
 /// Fournit l'instance SharedPreferences au conteneur d'injection. L'attente est

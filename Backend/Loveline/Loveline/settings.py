@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -42,8 +43,9 @@ INSTALLED_APPS = [
     'chat',
     'notifications',
     'subscriptions',
-
-
+    'intelligence',
+    'feed',
+    'analytics',
 ]
 
 MIDDLEWARE = [
@@ -130,3 +132,45 @@ AUTH_USER_MODEL = 'users.CustomUser'
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+
+# --- Fil de swipe, données et travaux de fond -------------------------------------------------
+
+def _env_bool(name, default=False):
+    return os.environ.get(name, str(default)).lower() in ('1', 'true', 'yes', 'on')
+
+
+# False : les travaux (traitement vidéo, vecteur de goût) s'exécutent sur place, sans Redis.
+# True : ils partent vers Celery. Voir Loveline/jobs.py.
+ASYNC_JOBS = _env_bool('ASYNC_JOBS')
+CELERY_BROKER_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
+CELERY_TASK_ACKS_LATE = True
+CELERY_TIMEZONE = 'UTC'
+
+FEED_SIZE = 10                  # profils par appel
+FEED_EXPLORE_RATE = 0.05        # part des places tirées au hasard : données sans biais du classement
+FEED_POOL_LIMIT = 600           # candidats chargés au maximum avant classement
+FEED_IN_FLIGHT_MINUTES = 15     # un profil montré sans décision n'est pas reproposé pendant ce délai
+FEED_RESURFACE_DAYS = 30        # délai avant la 2e chance d'un profil passé (puis 60, 120 jours)
+FEED_MAX_APPEARANCES = 4        # 1 affichage + 3 chances de plus, au maximum
+VECTOR_DIM = 384                # dimension des vecteurs de profil ; celle du modèle d'embeddings
+
+ANALYTICS_EVENT_RETENTION_DAYS = 180   # les événements bruts sont purgés, les agrégats gardés
+
+try:
+    from celery.schedules import crontab
+
+    CELERY_BEAT_SCHEDULE = {
+        'pipeline-nocturne': {
+            'task': 'analytics.run_pipeline',
+            'schedule': crontab(hour=2, minute=0),
+            'args': ('nightly',),
+        },
+        'pipeline-hebdomadaire': {
+            'task': 'analytics.run_pipeline',
+            'schedule': crontab(hour=3, minute=0, day_of_week='sun'),
+            'args': ('weekly',),
+        },
+    }
+except ImportError:  # sans Celery : lancer `manage.py run_pipeline nightly` depuis un cron
+    pass

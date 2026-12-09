@@ -13,6 +13,13 @@ import 'package:loveline/features/auth/data/verification_deep_link_service.dart'
 import 'package:loveline/features/auth/domain/auth_exception.dart';
 import 'package:loveline/features/auth/domain/auth_user.dart';
 import 'package:loveline/features/profile_setup/data/age_sync_service.dart';
+import 'package:loveline/features/swipe/data/event_tracker.dart';
+import 'package:loveline/features/swipe/data/media_cache.dart';
+import 'package:loveline/features/swipe/data/swipe_outbox.dart';
+import 'package:loveline/features/swipe/data/swipe_repository.dart';
+import 'package:loveline/features/swipe/domain/feed_preferences.dart';
+import 'package:loveline/features/swipe/domain/swipe_exception.dart';
+import 'package:loveline/features/swipe/domain/swipe_models.dart';
 import 'package:loveline/features/profile_setup/data/media_picker.dart';
 import 'package:loveline/features/profile_setup/data/profile_draft_store.dart';
 import 'package:loveline/features/profile_setup/data/profile_repository.dart';
@@ -58,7 +65,7 @@ class FakeAuthRepository implements AuthRepository {
   AuthException? registerError;
   AuthException? loginError;
   AuthException? otpError;
-  AuthException? socialError;
+  Object? socialError;
   AuthException? identityError;
 
   final List<String> loginPasswords = [];
@@ -264,6 +271,116 @@ class FakeMediaPicker implements MediaPicker {
   Future<String?> videoThumbnail(File file) async => null;
 }
 
+/// Profil du fil pour les tests, avec une photo ou une vidéo en tête.
+FeedItem feedItem(int id, {bool video = false, String name = 'Awa', bool superLikedYou = false}) {
+  return FeedItem(
+    impressionId: id * 10,
+    requestId: 'req',
+    superLikedYou: superLikedYou,
+    profile: SwipeProfile(
+      id: id,
+      firstName: '$name$id',
+      age: 20 + id,
+      bio: 'Bio de $name$id',
+      media: [SwipeMedia(id: id * 100, kind: video ? SwipeMediaKind.video : SwipeMediaKind.photo, url: '')],
+    ),
+  );
+}
+
+/// Doublure du serveur de swipe : sert des pages préparées, note ce qu'on lui envoie.
+class FakeSwipeRepository implements SwipeRepository {
+  final List<FeedPage> pages = [];
+  int fetchCalls = 0;
+  SwipeException? fetchError;
+
+  final List<(int, SwipeDecision)> swipes = [];
+  SwipeException? swipeError;
+  bool matchOnLike = false;
+
+  FeedItem? rewindResult;
+  SwipeException? rewindError;
+  int rewindCalls = 0;
+
+  DateTime? boostResult;
+  SwipeException? boostError;
+  int boostCalls = 0;
+
+  Entitlements entitlements = const Entitlements();
+  FeedPreferences preferences = const FeedPreferences();
+  SwipeException? preferencesError;
+
+  final List<int> blocked = [];
+  final List<(int, ReportReason)> reported = [];
+  final List<List<Map<String, Object?>>> eventBatches = [];
+  SwipeException? eventsError;
+
+  @override
+  Future<FeedPage> fetchFeed({int size = 10}) async {
+    fetchCalls++;
+    if (fetchError != null) throw fetchError!;
+    return pages.isEmpty ? const FeedPage(requestId: 'req', items: []) : pages.removeAt(0);
+  }
+
+  @override
+  Future<SwipeOutcome> swipe({required int impressionId, required SwipeDecision decision, int? dwellMs}) async {
+    if (swipeError != null) throw swipeError!;
+    swipes.add((impressionId, decision));
+    final matched = matchOnLike && decision != SwipeDecision.pass;
+    return SwipeOutcome(matched: matched, matchId: matched ? 1 : null);
+  }
+
+  @override
+  Future<FeedItem> rewind() async {
+    rewindCalls++;
+    if (rewindError != null) throw rewindError!;
+    return rewindResult ?? (throw const SwipeException('Rien à annuler.', code: 'nothing_to_rewind'));
+  }
+
+  @override
+  Future<DateTime> activateBoost() async {
+    boostCalls++;
+    if (boostError != null) throw boostError!;
+    return boostResult ?? DateTime.now().add(const Duration(minutes: 30));
+  }
+
+  @override
+  Future<Entitlements> getEntitlements() async => entitlements;
+
+  @override
+  Future<FeedPreferences> getPreferences() async => preferences;
+
+  @override
+  Future<FeedPreferences> savePreferences(FeedPreferences value) async {
+    if (preferencesError != null) throw preferencesError!;
+    return preferences = value;
+  }
+
+  @override
+  Future<void> block(int userId) async => blocked.add(userId);
+
+  @override
+  Future<void> report(int userId, ReportReason reason, {String details = ''}) async => reported.add((userId, reason));
+
+  @override
+  Future<EventBatchResult> sendEvents(List<Map<String, Object?>> events) async {
+    if (eventsError != null) throw eventsError!;
+    eventBatches.add(List.of(events));
+    return EventBatchResult(accepted: events.length, duplicates: 0, rejected: 0);
+  }
+}
+
+/// Doublure du cache de médias : ne touche ni au disque ni au réseau.
+class FakeMediaCache implements MediaCache {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  void prefetch(String url) {}
+
+  @override
+  Future<File?> fileFor(String url) async => null;
+}
+
 class TestDependencies {
   TestDependencies({
     required this.preferences,
@@ -276,6 +393,9 @@ class TestDependencies {
     required this.mediaPicker,
     required this.drafts,
     required this.ageSync,
+    required this.swipeRepository,
+    required this.swipeOutbox,
+    required this.tracker,
   });
 
   final LocalPreferencesService preferences;
@@ -288,6 +408,9 @@ class TestDependencies {
   final FakeMediaPicker mediaPicker;
   final ProfileDraftStore drafts;
   final AgeSyncService ageSync;
+  final FakeSwipeRepository swipeRepository;
+  final SwipeOutbox swipeOutbox;
+  final EventTracker tracker;
 }
 
 /// Remplace le conteneur d'injection par des doublures, et le vide à la fin du test.
@@ -304,6 +427,9 @@ Future<TestDependencies> setUpTestDependencies({bool seenOnboarding = false}) as
   final picker = FakeMediaPicker();
   final drafts = ProfileDraftStore(prefs, secure);
   final ageSync = AgeSyncService(drafts, prefs, profileRepository, store);
+  final swipeRepository = FakeSwipeRepository();
+  final swipeOutbox = SwipeOutbox(prefs);
+  final tracker = EventTracker(prefs, swipeRepository);
 
   getIt
     ..registerSingleton<LocalPreferencesService>(prefs)
@@ -314,7 +440,11 @@ Future<TestDependencies> setUpTestDependencies({bool seenOnboarding = false}) as
     ..registerSingleton<ProfileRepository>(profileRepository)
     ..registerSingleton<MediaPicker>(picker)
     ..registerSingleton<ProfileDraftStore>(drafts)
-    ..registerSingleton<AgeSyncService>(ageSync);
+    ..registerSingleton<AgeSyncService>(ageSync)
+    ..registerSingleton<SwipeRepository>(swipeRepository)
+    ..registerSingleton<SwipeOutbox>(swipeOutbox)
+    ..registerSingleton<EventTracker>(tracker)
+    ..registerSingleton<MediaCache>(FakeMediaCache());
   addTearDown(getIt.reset);
 
   return TestDependencies(
@@ -328,5 +458,8 @@ Future<TestDependencies> setUpTestDependencies({bool seenOnboarding = false}) as
     mediaPicker: picker,
     drafts: drafts,
     ageSync: ageSync,
+    swipeRepository: swipeRepository,
+    swipeOutbox: swipeOutbox,
+    tracker: tracker,
   );
 }

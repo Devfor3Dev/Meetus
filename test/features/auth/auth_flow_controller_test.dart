@@ -338,6 +338,22 @@ void main() {
       expect(_state(container).errorMessage, contains('Google'));
     });
 
+    test(
+      'une erreur inattendue arrête le chargement et affiche un message générique',
+      () async {
+        final (container, deps) = await _setUp();
+        deps.repository.socialError = StateError('réponse inattendue');
+
+        await _controller(container).signInWithGoogle();
+
+        expect(_state(container).isLoading, isFalse);
+        expect(
+          _state(container).errorMessage,
+          AuthException.generic().publicMessage,
+        );
+      },
+    );
+
     test('une session sans identité reprend à la saisie du nom', () async {
       final deps = await setUpTestDependencies(seenOnboarding: true);
       await deps.sessionStore.setSession(accessToken: 'jeton', needsIdentity: true);

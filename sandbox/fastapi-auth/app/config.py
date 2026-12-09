@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     # Adresse publique de l'API, utilisée pour fabriquer le lien « Ouvrir Loveline » de
     # l'e-mail du code. Depuis un téléphone, c'est l'adresse de votre machine ou d'un tunnel
     # (ngrok), pas localhost : à régler dans .env.
-    public_base_url: str = "http://localhost:8000"
+    public_base_url: str = " "
 
     # Identifiant client OAuth de type Web (Google Cloud), celui que le téléphone reçoit
     # comme serverClientId.

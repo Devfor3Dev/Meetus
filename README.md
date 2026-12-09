@@ -182,8 +182,10 @@ Pour tester l'application sur un **téléphone Android ou iOS réel**, l'apparei
 1. **Lancer le backend local (Port 8000) :**
    ```bash
    cd sandbox/fastapi-auth
+   alembic upgrade head
    uvicorn app.main:app_factory --factory --host 0.0.0.0 --port 8000 --reload
    ```
+   Appliquez cette migration avant le premier démarrage et après chaque mise à jour du schéma. Elle crée notamment les tables `feed_preferences` et `feed_actions` utilisées par le fil.
 
 2. **Démarrer un tunnel Ngrok :**
    ```bash

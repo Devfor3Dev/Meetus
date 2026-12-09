@@ -7,7 +7,7 @@ from app.auth.providers import TokenVerifier
 from app.config import Settings
 from app.database import get_db
 from app.errors import AppError
-from app.security import decode_access_token
+from app.security import decode_access_token, utcnow
 from app.users.models import User
 
 _bearer = HTTPBearer(auto_error=False)
@@ -37,4 +37,6 @@ def current_user(
     user = db.get(User, user_id) if user_id else None
     if user is None:
         raise unauthorized
+    user.last_active_at = utcnow()
+    db.commit()
     return user

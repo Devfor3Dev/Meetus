@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/injection.dart';
@@ -403,6 +404,12 @@ class AuthFlowController extends Notifier<AuthFlowState> {
         isLoading: false,
         errorMessage: error.isCancelled ? null : error.publicMessage,
         clearError: error.isCancelled,
+      );
+    } catch (error) {
+      debugPrint('Erreur pendant la connexion sociale : $error');
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: AuthException.generic().publicMessage,
       );
     }
   }

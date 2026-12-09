@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../core/constants/app_assets.dart';
+import '../../../../../core/widgets/lottie_asset.dart';
 import '../../../../../core/widgets/primary_button.dart';
 import '../../../../../core/widgets/text_link_button.dart';
 import '../../../application/auth_flow_controller.dart';
@@ -115,6 +117,14 @@ class _OtpStepState extends ConsumerState<OtpStep> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Center(
+            child: LottieAsset(
+              name: AppAssets.lottieEmail,
+              height: 120,
+              fallback: Icon(Icons.mark_email_read_outlined, size: 56, color: theme.colorScheme.primary),
+            ),
+          ),
+          const SizedBox(height: 16),
           OtpCodeField(
             controller: _code,
             enabled: !state.isLoading,
@@ -136,6 +146,7 @@ class _OtpStepState extends ConsumerState<OtpStep> with WidgetsBindingObserver {
                 child: TextLinkButton(
                   label: 'Ouvrir ma messagerie',
                   color: theme.colorScheme.primary,
+
                   onPressed: _openMail,
                 ),
               ),
