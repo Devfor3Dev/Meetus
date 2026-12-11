@@ -68,23 +68,20 @@ class _NavigationDestination extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(4),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 45,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: BoxDecoration(
-              gradient: selected
-                  ? const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Palette.ctaStart, Palette.ctaEnd],
-                    )
-                  : null,
-            ),
-            child: Icon(
-              destination.icon,
-              size: 24,
-              color: Colors.white,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 50,
+              height: 40,
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFF451327) : Colors.transparent,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Icon(
+                destination.icon,
+                size: 24,
+                color: selected ? Palette.flame : Colors.white,
+              ),
             ),
           ),
         ),

@@ -214,7 +214,22 @@ class _ProfileSheetState extends State<ProfileSheet> {
                             ),
                           ),
                         ),
-                        if (profile.badge != null) ...[
+                        if (profile.verified) ...[
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.verified_rounded,
+                            size: 16,
+                            color: Color(0xFF1D9BF0),
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            'Authentifié',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: const Color(0xFF4384B8),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ] else if (profile.badge != null) ...[
                           const SizedBox(width: 6),
                           ProfileBadgeIcon(badge: profile.badge!, size: 19),
                         ],
@@ -242,7 +257,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                       ),
                     ],
                     const SizedBox(height: 20),
-                    const _DetailSectionTitle(title: 'Photos'),
+                    const _DetailSectionTitle(title: 'Photo'),
                     const SizedBox(height: 10),
                     SizedBox(
                       height: 88,
@@ -283,7 +298,7 @@ class _ProfileSheetState extends State<ProfileSheet> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const _DetailSectionTitle(title: 'Informations'),
+                    const _DetailSectionTitle(title: 'Information'),
                     const SizedBox(height: 10),
                     if (profile.age != null)
                       _ProfileDetailRow(
@@ -455,9 +470,9 @@ class _OnlineIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Semantics(
+    return Semantics(
       label: 'En ligne',
-      child: ExcludeSemantics(
+      child: const ExcludeSemantics(
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: Color(0xFF31C77A),
@@ -531,25 +546,28 @@ class _DetailActionButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 20, color: const Color(0xFF777180)),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Color(0xFF777180),
-                  fontSize: 10,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 52,
+            height: 54,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 19, color: const Color(0xFF817796)),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFF817796),
+                    fontSize: 10,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

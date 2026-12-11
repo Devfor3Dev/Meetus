@@ -47,7 +47,7 @@ class SwipeActionBar extends StatelessWidget {
       children: [
         _RoundButton(
           label: 'Retour : annuler mon dernier choix',
-          size: 46,
+          size: 40,
           iconSize: 22,
           asset: AppAssets.swipeRewindButton,
           icon: Icons.replay_rounded,
@@ -55,7 +55,7 @@ class SwipeActionBar extends StatelessWidget {
         ),
         _RoundButton(
           label: 'Passer',
-          size: 46,
+          size: 40,
           iconSize: 22,
           asset: AppAssets.swipePassButton,
           icon: Icons.close_rounded,
@@ -63,8 +63,8 @@ class SwipeActionBar extends StatelessWidget {
         ),
         _RoundButton(
           label: 'J’aime',
-          size: 64,
-          iconSize: 30,
+          size: 56,
+          iconSize: 28,
           asset: AppAssets.swipeLikeButton,
           icon: Icons.favorite_rounded,
           onPressed: guard(onLike),
@@ -73,7 +73,7 @@ class SwipeActionBar extends StatelessWidget {
           label: left == null
               ? 'Super like'
               : 'Super like, $left restant${left > 1 ? 's' : ''} aujourd’hui',
-          size: 46,
+          size: 40,
           iconSize: 22,
           asset: AppAssets.swipeSuperButton,
           icon: Icons.star_rounded,
@@ -82,7 +82,7 @@ class SwipeActionBar extends StatelessWidget {
         ),
         _RoundButton(
           label: boostActive ? 'Boost actif' : 'Boost : pousser mon profil',
-          size: 46,
+          size: 40,
           iconSize: 22,
           asset: AppAssets.swipeBoostButton,
           icon: Icons.bolt_rounded,
