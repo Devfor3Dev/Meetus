@@ -4,7 +4,7 @@ from django.utils import timezone
 
 
 class Preference(models.Model):
-    """Les filtres du swipe : tranche d'âge, profils vérifiés, filières, """"
+    """Les filtres du swipe : tranche d'âge, profils vérifiés, filières, """
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="feed_preference")
     age_min = models.PositiveSmallIntegerField(default=18)
