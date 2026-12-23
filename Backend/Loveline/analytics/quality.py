@@ -98,12 +98,12 @@ def _finite(value: object) -> bool:
 def check_counter_drift(
     stored: Mapping[int, tuple[int, int]], truth: Mapping[int, tuple[int, int]], tolerance: float = 0.0
 ) -> tuple[list[Issue], dict[int, tuple[int, int]]]:
-     """
-     Compare les compteurs de `ProfileStats` (vues, likes) avec ce qu'on recompte depuis les logs,
-     et renvoie les écarts ainsi que les vraies valeurs.
-     Ces compteurs servent juste à accélérer l'affichage, donc s'il y a une différence,
-     il faut juste considérer ce qu'il y a dans les logs.
-     """
+    """
+    Compare les compteurs de `ProfileStats` (vues, likes) avec ce qu'on recompte depuis les logs,
+    et renvoie les écarts ainsi que les vraies valeurs.
+    Ces compteurs servent juste à accélérer l'affichage, donc s'il y a une différence,
+    il faut juste considérer ce qu'il y a dans les logs.
+    """
 
     fixes = {}
 
