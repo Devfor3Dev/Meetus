@@ -67,7 +67,7 @@ jobs:
           if [ -n "$SETTINGS_MODULE" ]; then echo "DJANGO_SETTINGS_MODULE=$SETTINGS_MODULE" >> "$GITHUB_ENV"; fi
       - name: Installer les dépendances
         run: |
-          pip install -r requirements.txt --ignore-vuln CVE-2026-137940
+          pip install -r requirements.txt
           if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
       - name: Contrôles Django
         run: python manage.py check
