@@ -69,9 +69,9 @@ def _limits(user, now: datetime):
 
 
 def entitlements_for(user, now: datetime | None = None) -> dict:
-   """
-   Ce que l'utilisateur a le droit de faire et ce qu'il lui reste comme quota, pour griser les boutons ou afficher les compteurs dans l'app.
-   """
+    """
+    Ce que l'utilisateur a le droit de faire et ce qu'il lui reste comme quota, pour griser les boutons ou afficher les compteurs dans l'app.
+    """
 
     now = now or timezone.now()
     plan = selectors.plan_of(user, now)
