@@ -32,9 +32,9 @@ def blocked_ids(user) -> set[int]:
 
 
 def decisions(user) -> dict[int, str]:
-"""
-L'état actuel : profil -> "like" ou "dislike". Un like peut être remplacé par un dislike, et inversement.
-"""
+    """
+    L'état actuel : profil -> "like" ou "dislike". Un like peut être remplacé par un dislike, et inversement.
+    """
     return dict(Like.objects.filter(liker=user).values_list("liked_id", "action"))
 
 
@@ -45,9 +45,9 @@ class History:
 
 
 def histories(viewer, shown_ids: set[int]) -> dict[int, History]:
-"""
-Combien de fois chaque profil a été montré à cet utilisateur, et à quel moment il a swipé pour la dernière fois.
-"""
+    """
+    Combien de fois chaque profil a été montré à cet utilisateur, et à quel moment il a swipé pour la dernière fois.
+    """
     if not shown_ids:
         return {}
     rows = (
@@ -59,10 +59,10 @@ Combien de fois chaque profil a été montré à cet utilisateur, et à quel mom
 
 
 def in_flight_ids(viewer, now: datetime, minutes: int) -> set[int]:
-"""
-Les profils affichés il y a peu sans swipe : ils sont sûrement déjà chargés dans le cache de l'app ou en cours d'affichage chez l'utilisateur
-(voilà les conséquences quand on a des téls fake made in China ou des iPhone, hein !).
-"""
+    """
+    Les profils affichés il y a peu sans swipe : ils sont sûrement déjà chargés dans le cache de l'app ou en cours d'affichage chez l'utilisateur
+    (voilà les conséquences quand on a des téls fake made in China ou des iPhone, hein !).
+    """
 
     since = now - timedelta(minutes=minutes)
     return set(
@@ -90,7 +90,7 @@ def load_pool(viewer, pref: Preference, exclude: set[int], limit: int):
         )
 
         # On utilise `Exists` au lieu d'une jointure : si on met un `DISTINCT`, PostgreSQL bloque le tri aléatoire (`ORDER BY RANDOM()`).
-.
+
         .filter(Exists(ProfileMedia.objects.filter(user=OuterRef("pk"), status=ProfileMedia.Status.READY)))
         .exclude(pk__in=exclude | {viewer.pk})
     )
@@ -122,16 +122,16 @@ def _pool_query(**filters):
 
 
 def load_specific(ids: set[int]):
-"""
-Récupère des profils précis (ceux qui ont envoyé un super like), même s'ils n'avaient pas été pris en compte dans le tirage aléatoire du feed.
-"""
+    """
+    Récupère des profils précis (ceux qui ont envoyé un super like), même s'ils n'avaient pas été pris en compte dans le tirage aléatoire du feed.
+    """
     return list(_pool_query(pk__in=ids)) if ids else []
 
 
 def plan_of(user, now: datetime) -> str:
-  """
-  L'abonnement actif de l'utilisateur : on prend le dernier qui n'est pas encore expiré, sinon il reste sur le plan gratuit.
-  """
+    """
+    L'abonnement actif de l'utilisateur : on prend le dernier qui n'est pas encore expiré, sinon il reste sur le plan gratuit.
+    """
 
     sub = (
         Subscription.objects.filter(user=user, start_date__lte=now)
@@ -153,9 +153,9 @@ def active_boost_ids(now: datetime, among: set[int]) -> set[int]:
 
 
 def super_likers_pending(viewer, decided: set[int]) -> list[int]:
-"""
-Les profils qui ont envoyé un super like à cet utilisateur et qui attendent encore une réponse, classés du plus récent au plus ancien.
-"""
+    """
+    Les profils qui ont envoyé un super like à cet utilisateur et qui attendent encore une réponse, classés du plus récent au plus ancien.
+    """
 
     ids = list(SuperLike.objects.filter(receiver=viewer).order_by("-created_at").values_list("sender_id", flat=True))
     return [i for i in ids if i not in decided]
@@ -170,9 +170,9 @@ def month_start(now: datetime) -> datetime:
 
 
 def usage(user, now: datetime) -> dict[str, int]:
-"""
-Ce que l'utilisateur a déjà consommé : ses super likes et retours d'aujourd'hui (en heure UTC, donc l'heure du Togo), et ses boosts du mois.
-"""
+    """
+    Ce que l'utilisateur a déjà consommé : ses super likes et retours d'aujourd'hui (en heure UTC, donc l'heure du Togo), et ses boosts du mois.
+    """
     return {
         "super_likes_today": SuperLike.objects.filter(sender=user, created_at__gte=day_start(now)).count(),
         "rewinds_today": Event.objects.filter(user=user, type="rewind", received_at__gte=day_start(now)).count(),
