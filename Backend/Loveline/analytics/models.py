@@ -45,11 +45,11 @@ class Event(models.Model):
 
 
 class ProfileDailyStats(models.Model):
-   """
-   Stats agrégées par profil et par jour d'affichage.
-   On recalcule tout à zéro chaque nuit sur les derniers jours (vu qu'un swipe ou une action peut tomber le lendemain),
-   et relancer le script donne toujours le même résultat.
-   """
+    """
+    Stats agrégées par profil et par jour d'affichage.
+    On recalcule tout à zéro chaque nuit sur les derniers jours (vu qu'un swipe ou une action peut tomber le lendemain),
+    et relancer le script donne toujours le même résultat.
+    """
 
 
     shown = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
@@ -69,9 +69,9 @@ class ProfileDailyStats(models.Model):
 
 
 class PipelineRun(models.Model):
-   """
-   Logs d'un run du pipeline : étapes passées, temps pris, erreurs et problèmes dans les données.
-   """
+    """
+    Logs d'un run du pipeline : étapes passées, temps pris, erreurs et problèmes dans les données.
+    """
 
     name = models.CharField(max_length=24)
     started_at = models.DateTimeField(default=timezone.now)
