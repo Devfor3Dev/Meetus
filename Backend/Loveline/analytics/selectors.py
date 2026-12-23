@@ -22,7 +22,7 @@ def training_rows(since: datetime | None = None) -> list[datasets.TrainingRow]:
   Les affichages qui ont reçu soit like ou pass, avec leurs features qui sont enregistrées.
   """
 
-# On vire les affichages boostés ou prioritaires (super like reçu) de l'entraînement : ça fausse le classement normal.
+  # On vire les affichages boostés ou prioritaires (super like reçu) de l'entraînement : ça fausse le classement normal.
 
     qs = Impression.objects.exclude(decision="").exclude(decided_at__isnull=True).exclude(boosted=True).exclude(policy="priority")
     if since:
