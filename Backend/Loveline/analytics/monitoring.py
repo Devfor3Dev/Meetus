@@ -16,8 +16,8 @@ def exposure_gini(views_by_profile: Mapping[int, int]) -> float:
    """
    0 = tout le monde a la même visibilité, proche de 1 = quelques profils raflent tout.
    """
-
-    return gini(list(views_by_profile.values()))
+   
+   return gini(list(views_by_profile.values()))
 
 
 def top_decile_share(views_by_profile: Mapping[int, int], popularity: Mapping[int, int]) -> float:
