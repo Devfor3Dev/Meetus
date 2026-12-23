@@ -38,13 +38,13 @@ class DailyCounts:
 
 
 def aggregate(impressions: Iterable[ImpressionRow], events: Iterable[EventRow]) -> dict[tuple[int, date], DailyCounts]:
-"""
-Compteurs par (profil, jour).
-On compte les swipes sur le jour où le profil a été affiché,
-et non quand l'utilisateur a pris a décidé de swiper ou liker : si un like arrive le lendemain,
-ça met à jour la ligne de la veille.
-Comme ça, quand on recalcule sur les derniers jours, on tombe sur les mêmes chiffres.
-"""
+    """
+    Compteurs par (profil, jour).
+    On compte les swipes sur le jour où le profil a été affiché,
+    et non quand l'utilisateur a pris a décidé de swiper ou liker : si un like arrive le lendemain,
+    ça met à jour la ligne de la veille.
+    Comme ça, quand on recalcule sur les derniers jours, on tombe sur les mêmes chiffres.
+    """
 
 
     out: dict[tuple[int, date], DailyCounts] = {}
