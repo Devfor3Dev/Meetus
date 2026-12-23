@@ -92,10 +92,10 @@ def to_frame(rows: Sequence[TrainingRow]) -> pd.DataFrame:
 
 
 def manifest(frame: pd.DataFrame, *, dropped: int = 0) -> dict:
-   """
-   Métadonnées d'un dataset : ça permet de savoir avec quelles données vous avez entraîné un modèle pour pouvoir le reproduire.
-   Vous calculez le hash sur le contenu brut trié (en CSV). On s'en fout du format du fichier final, ça marche même si vous changez d'extension.
-   """
+    """
+    Métadonnées d'un dataset : ça permet de savoir avec quelles données vous avez entraîné un modèle pour pouvoir le reproduire.
+    Vous calculez le hash sur le contenu brut trié (en CSV). On s'en fout du format du fichier final, ça marche même si vous changez d'extension.
+    """
 
     canonical = frame.sort_values("impression_id").to_csv(index=False).encode()
     return {
