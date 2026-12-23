@@ -87,9 +87,9 @@ class PipelineRun(models.Model):
 
 
 class MetricSnapshot(models.Model):
-"""
-Une métrique produit pour une journée donnée (ex. taux de like, équité d'exposition).
-"""
+    """
+    Une métrique produit pour une journée donnée (ex. taux de like, équité d'exposition).
+    """
 
     day = models.DateField()
     name = models.CharField(max_length=40)
