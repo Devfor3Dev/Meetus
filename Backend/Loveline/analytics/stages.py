@@ -123,9 +123,9 @@ def retention(ctx: dict) -> dict:
 
 
 def train_affinity(ctx: dict) -> dict:
-"""
-Lance le train chaque semaine, mais seulement si les checks de qualité n'ont remonté aucune erreur.
-"""
+    """
+    Lance le train chaque semaine, mais seulement si les checks de qualité n'ont remonté aucune erreur.
+    """
     if quality.has_errors(ctx.get("issues", [])):
         return {"skipped": "anomalies de données de gravité error : entraînement suspendu"}
     from intelligence import training_service
