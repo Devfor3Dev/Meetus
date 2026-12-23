@@ -1,10 +1,10 @@
-"""Traitement des médias envoyés : ce qui part sur le téléphone des autres n'est jamais l'original.
+"""Traitement des médias envoyés : ce sue reçois le téléphone des autres n'est pas l'original.
 
 Pourquoi : une vidéo de 20 Mo coûte cher en data mobile et rend le swipe lent. On produit donc une
 version légère (environ 2 Mo pour 20 s) et une vignette. Pour les photos, on réduit la taille et on
 SUPPRIME les métadonnées EXIF, qui contiennent souvent la position GPS de la personne.
 
-Ce module ne dépend pas de Django. Les fonctions `build_*` et `parse_*` sont pures ; `probe`,
+. Les fonctions `build_*` et `parse_*` sont pures ; `probe`,
 `transcode_video` et `thumbnail` lancent `ffmpeg` et `ffprobe`, qui doivent être installés sur le serveur.
 """
 from __future__ import annotations
