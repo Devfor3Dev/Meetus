@@ -122,9 +122,9 @@ def manifest(frame: pd.DataFrame, *, dropped: int = 0) -> dict:
 
 
 def write(frame: pd.DataFrame, path: str) -> str:
-"""
-On sauvegarde en Parquet si pyarrow est là, sinon on va utiliser du CSV compressé dans ce cas. Renvoie le chemin du fichier créé.
-"""
+    """
+    On sauvegarde en Parquet si pyarrow est là, sinon on va utiliser du CSV compressé dans ce cas. Renvoie le chemin du fichier créé.
+    """
     try:
         import pyarrow  # noqa: F401
 
