@@ -130,17 +130,17 @@ class MediaRef:
 
 
 def ordered_media(appearances: int, media: Sequence[MediaRef]) -> list[MediaRef]:
-
-   """
-   L'ordre dans lequel l'app doit afficher les médias.
-
-   On met les vidéos en premier et les photos après (en gros `vidéos + photos`).
-   Au tout premier affichage, On vois  la première vidéo.
-   Si la personne swipe à gauche, au passage suivant on décale au média d'après : avec une seule vidéo par exemple,
-   le 2e passage commence sur la première photo, le 3e sur la deuxième photo, etc.
-   Bref, on évite de remontrer deux fois le même truc en premier, et le reste de la liste suit derrière.
-   """
-
+    
+    """
+    L'ordre dans lequel l'app doit afficher les médias.
+    
+    On met les vidéos en premier et les photos après (en gros `vidéos + photos`).
+    Au tout premier affichage, On vois  la première vidéo.
+    Si la personne swipe à gauche, au passage suivant on décale au média d'après : avec une seule vidéo par exemple,
+    le 2e passage commence sur la première photo, le 3e sur la deuxième photo, etc.
+    Bref, on évite de remontrer deux fois le même truc en premier, et le reste de la liste suit derrière.
+    """
+    
 
 
     base = sorted(media, key=lambda m: (m.kind != "video", m.position, m.id))
