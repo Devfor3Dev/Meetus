@@ -98,12 +98,12 @@ def _finite(value: object) -> bool:
 def check_counter_drift(
     stored: Mapping[int, tuple[int, int]], truth: Mapping[int, tuple[int, int]], tolerance: float = 0.0
 ) -> tuple[list[Issue], dict[int, tuple[int, int]]]:
- """
- Compare les compteurs de `ProfileStats` (vues, likes) avec ce qu'on recompte depuis les logs,
- et renvoie les écarts ainsi que les vraies valeurs.
- Ces compteurs servent juste à accélérer l'affichage, donc s'il y a une différence,
- il faut juste considérer ce qu'il y a dans les logs.
- """
+     """
+     Compare les compteurs de `ProfileStats` (vues, likes) avec ce qu'on recompte depuis les logs,
+     et renvoie les écarts ainsi que les vraies valeurs.
+     Ces compteurs servent juste à accélérer l'affichage, donc s'il y a une différence,
+     il faut juste considérer ce qu'il y a dans les logs.
+     """
 
     fixes = {}
 
@@ -119,8 +119,8 @@ def check_counter_drift(
 
 
 def check_event_lag(lags_seconds: Sequence[float], warn_after: float = 24 * 3600) -> list[Issue]:
-   """Écart entre l'heure du téléphone et celle de réception.
-   Un écart élevé est normal (hors ligne) mais
+    """Écart entre l'heure du téléphone et celle de réception.
+      Un écart élevé est normal (hors ligne) mais
        s'il grandit, les durées et l'ordre des événements deviennent peu fiables."""
 
     if len(lags_seconds) < 20:
@@ -135,10 +135,10 @@ def check_event_lag(lags_seconds: Sequence[float], warn_after: float = 24 * 3600
 
 def check_freshness(last_event_at: datetime | None, now: datetime, max_age: timedelta = timedelta(hours=6)) -> list[Issue]:
 
-"""
-Si on ne reçoit plus aucun event depuis un moment,
-soit l'app n'envoie plus rien, soit notre pipeline d'ingestion est tombé.
-"""
+    """
+    Si on ne reçoit plus aucun event depuis un moment,
+    soit l'app n'envoie plus rien, soit notre pipeline d'ingestion est tombé.
+    """
     if last_event_at is None:
         return [Issue("no_events", "warning", 0, "aucun événement reçu")]
 
@@ -150,11 +150,11 @@ soit l'app n'envoie plus rien, soit notre pipeline d'ingestion est tombé.
 
 
 def check_label_balance(positives: int, total: int, low: float = 0.02, high: float = 0.98) -> list[Issue]:
-
-"""
-Si le taux de like est proche de 0 % ou de 100 %,
-c'est sûrement un salo qui swipe bêtement en rafale ou un bug.
-"""
+    
+    """
+    Si le taux de like est proche de 0 % ou de 100 %,
+    c'est sûrement un salo qui swipe bêtement en rafale ou un bug.
+    """
 
     if total < 100:
         return []
