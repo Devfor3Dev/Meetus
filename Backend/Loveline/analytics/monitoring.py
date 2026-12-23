@@ -40,7 +40,7 @@ def starved_profiles(
     eligible_since: Mapping[int, datetime], first_shown: Mapping[int, datetime | None], now: datetime, grace: timedelta = timedelta(hours=48)
 ) -> list[int]:
 
-"""Les profils actifs depuis plus de `grace` qui n'ont toujours eu aucun affichage : cela est dû au fait que le cold start n'a pas trop marché pour eux."""
+   """Les profils actifs depuis plus de `grace` qui n'ont toujours eu aucun affichage : cela est dû au fait que le cold start n'a pas trop marché pour eux."""
     return sorted(uid for uid, since in eligible_since.items() if first_shown.get(uid) is None and now - since > grace)
 
 
