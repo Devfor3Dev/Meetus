@@ -24,16 +24,17 @@ def training_rows(since: datetime | None = None) -> list[datasets.TrainingRow]:
 
   # On vire les affichages boostés ou prioritaires (super like reçu) de l'entraînement : ça fausse le classement normal.
 
-    qs = Impression.objects.exclude(decision="").exclude(decided_at__isnull=True).exclude(boosted=True).exclude(policy="priority")
-    if since:
-        qs = qs.filter(shown_at__gte=since)
-    return [
-        datasets.TrainingRow(
-            impression_id=i.pk, viewer_id=i.viewer_id, shown_id=i.shown_id, shown_at=i.shown_at, policy=i.policy,
-            propensity=i.propensity, position=i.position, features=i.features or {}, liked=i.decision in ("like", "super_like"),
-        )
-        for i in qs.iterator(chunk_size=2000)
-    ]
+  qs = Impression.objects.exclude(decision="").exclude(decided_at__isnull=True).exclude(boosted=True).exclude(policy="priority")
+  if since:
+      qs = qs.filter(shown_at__gte=since)
+    
+  return [
+    datasets.TrainingRow(
+    impression_id=i.pk, viewer_id=i.viewer_id, shown_id=i.shown_id, shown_at=i.shown_at, policy=i.policy,
+    propensity=i.propensity, position=i.position, features=i.features or {}, liked=i.decision in ("like", "super_like"),
+    )
+    for i in qs.iterator(chunk_size=2000)
+  ]
 
 
 def impression_check_rows(since: datetime) -> list[quality.ImpressionCheckRow]:
