@@ -11,10 +11,10 @@ from .models import PipelineRun
 
 
 def run_pipeline(name: str) -> PipelineRun:
-"""
-Lance le pipeline `nightly` ou `weekly` et renvoie le détail de l'exécution.
-Ça ne lève pas d'exception si une étape plante par ce que l'erreur est directement enregistrée dans le résultat.
-"""
+    """
+    Lance le pipeline `nightly` ou `weekly` et renvoie le détail de l'exécution.
+    Ça ne lève pas d'exception si une étape plante par ce que l'erreur est directement enregistrée dans le résultat.
+    """
     if name not in stages.PIPELINES:
         raise ValueError(f"pipeline inconnu : {name} (choix : {', '.join(stages.PIPELINES)})")
     run = PipelineRun.objects.create(name=name)
