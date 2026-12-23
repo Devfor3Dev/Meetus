@@ -88,9 +88,9 @@ class Impression(models.Model):
 
 
 class Match(models.Model):
-"""
-Deux likes réciproques. On ordonne toujours la paire (`user_a < user_b`) pour avoir qu'une seule ligne par match.
-"""
+    """
+    Deux likes réciproques. On ordonne toujours la paire (`user_a < user_b`) pour avoir qu'une seule ligne par match.
+    """
 
     user_a = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     user_b = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
