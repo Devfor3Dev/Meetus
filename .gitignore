@@ -5,6 +5,7 @@ __pycache__/
 .ruff_cache/
 .venv/
 build
+/sandbox/fastapi-auth/media
 .dart_tool
 coverage
 android/key.properties

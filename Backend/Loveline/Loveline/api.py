@@ -1,9 +1,11 @@
-"""Outils communs aux vues JSON : méthode, authentification, corps, format d'erreur.
+"""Helpers d'infrastructure pour l'API JSON REST.
 
-Le format d'erreur est celui du contrat de l'API d'essai : `{"error": {"code", "message"}}`.
-L'authentification elle-même (jeton Bearer) est branchée par l'équipe : ces vues lisent seulement
-`request.user`. Les vues sont exemptées de CSRF parce qu'une API à jeton Bearer n'utilise pas de
-cookie de session ; si on utilisait les sessions Django, il faudrait retirer `csrf_exempt`.
+Contrats et préconditions :
+- Format d'erreur unifié : {"error": {"code": str, "message": str}}.
+- Auth : vérification de request.user.is_authenticated (jetons Bearer résolus en amont).
+- CSRF : désactivé (@csrf_exempt). Inutile pour une API stateless à jeton Bearer.
+  WARNING: Si l'architecture venait à changer et utilisait les cookies de session natifs de Django (sessionid),
+  l'application redeviendrait vulnérable aux attaques CSRF et il faudrait impérativement supprimer @csrf_exempt pour réactiver la protection CSRF de Django.
 """
 from __future__ import annotations
 

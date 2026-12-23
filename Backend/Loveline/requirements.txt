@@ -1,11 +1,17 @@
 asgiref==3.13.0
 dj-database-url==3.1.2
-Django==5.2.20
+Django==6.1.4
 pillow==13.0.0
 psycopg2-binary==2.9.13
 sqlparse==0.6.1
 tzdata==2026.6
-# Fil de swipe, pipeline de données, traitement des médias (versions indicatives : à figer avec pip freeze)
+
+django-cors-headers==4.9.0
+djangorestframework==3.18.3
+djangorestframework_simplejwt==5.5.1
+drf-spectacular==0.30.0
+
+# Fil de swipe, pipeline de données, traitement des médias (versions indicatives : figez avec pip freeze)
 celery>=5.4,<6
 redis>=5,<8
 numpy>=2.0,<3

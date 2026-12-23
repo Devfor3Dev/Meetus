@@ -46,6 +46,11 @@ INSTALLED_APPS = [
     'intelligence',
     'feed',
     'analytics',
+    'rest_framework',
+    'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
+    'drf_spectacular',
+    'corsheaders',
 ]
 
 MIDDLEWARE = [
@@ -134,7 +139,7 @@ AUTH_USER_MODEL = 'users.CustomUser'
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 
-# --- Fil de swipe, données et travaux de fond -------------------------------------------------
+# Fil de swipe, données et travaux de fond
 
 def _env_bool(name, default=False):
     return os.environ.get(name, str(default)).lower() in ('1', 'true', 'yes', 'on')
