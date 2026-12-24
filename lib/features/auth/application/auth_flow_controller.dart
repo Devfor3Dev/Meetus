@@ -337,6 +337,7 @@ class AuthFlowController extends Notifier<AuthFlowState> {
       return;
     }
 
+    _stopOtpWatchers();
     state = state.copyWith(
       isLoading: true,
       clearError: true,
@@ -345,7 +346,6 @@ class AuthFlowController extends Notifier<AuthFlowState> {
     );
     try {
       final user = await _repository.verifyOtp(email: state.email, code: digits);
-      _stopOtpWatchers();
       state = state.copyWith(
         isLoading: false,
         firstName: user.firstName ?? state.firstName,

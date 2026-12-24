@@ -5,7 +5,7 @@ import 'package:loveline/app.dart';
 
 import '../../support/test_di.dart';
 
-const String _emailTitle = 'Entrez votre\nadresse e-mail.';
+const String _emailTitle = 'Entre ton\nadresse e-mail.';
 
 Future<TestDependencies> _pumpApp(WidgetTester tester, {bool seen = false}) async {
   final deps = await setUpTestDependencies(seenOnboarding: seen);

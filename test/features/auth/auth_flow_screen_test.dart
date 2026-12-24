@@ -14,6 +14,8 @@ const String _noticeTitle = 'Avant de commencer,\nune règle.';
 
 Future<TestDependencies> _pump(WidgetTester tester) async {
   final deps = await setUpTestDependencies(seenOnboarding: true);
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
   await tester.pumpWidget(const ProviderScope(child: LovelineApp()));
   await tester.pumpAndSettle();
   return deps;
@@ -76,6 +78,8 @@ void main() {
 
     expect(find.text(_otpTitle), findsOneWidget);
     expect(find.textContaining('awa@exemple.tg'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Ouvrir ma messagerie'));
     await tester.tap(find.text('Ouvrir ma messagerie'));
     await tester.pumpAndSettle();
     expect(deps.mailLauncher.calls, 1);

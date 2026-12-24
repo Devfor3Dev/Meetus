@@ -12,7 +12,7 @@ CATALOG = Path(__file__).resolve().parents[2] / "catalog.json"
 class Command(BaseCommand):
     help = (
         "Charge les filières et les centres d'intérêt avec leurs identifiants stables (slug), ceux que l'application envoie. "
-        "Généré depuis lib/features/profile_setup/domain/ de l'application Flutter. Relancer ne duplique rien."
+        "Généré depuis lib/features/profile_setup/domain/ de l'application Flutter."
     )
 
     @transaction.atomic
