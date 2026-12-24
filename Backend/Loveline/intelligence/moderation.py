@@ -1,7 +1,7 @@
 """Règles qui transforment les signaux des analyseurs en verdict de modération.
 
 Le rejet automatique est réservé aux cas explicites très sûrs. Les autres contenus demandent
-une correction ou une revue humaine. Les seuils restent à calibrer sur des contenus étiquetés du campus.
+une correction ou une revue. Les seuils restent à calibrer sur des contenus étiquetés du campus.
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def decide(
     """Décide à partir des signaux d'une photo ou d'une bio.
 
     `expected` contient les signaux attendus. S'il en manque un ou qu'il vaut NaN, le contenu
-    part en revue plutôt que d'être accepté par défaut.
+    part en revue
     """
     found: list[tuple[Verdict, str]] = []
 

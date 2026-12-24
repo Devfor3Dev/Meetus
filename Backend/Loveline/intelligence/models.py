@@ -35,7 +35,7 @@ class ModerationCase(models.Model):
     model_versions = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # Décision humaine : elle prime sur celle du modèle et sert plus tard à réentraîner.
+    # Décision admin sert plus tard à réentraîner.
     human_verdict = models.CharField(max_length=16, choices=Verdict.choices, blank=True)
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"

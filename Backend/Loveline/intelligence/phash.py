@@ -33,7 +33,7 @@ def hamming(a: int, b: int) -> int:
 class HashIndex:
     """Index mémoire avec recherche linéaire vectorisée.
 
-    Sur 100 000 empreintes, la recherche mesurée prend 2,9 ms. C'est suffisant à l'échelle d'un campus.
+    Sur 100 000 empreintes, la recherche mesurée prend 2,9 ms. C'est suffisant à l'échelle de l'UK'.
     """
 
     def __init__(self) -> None:

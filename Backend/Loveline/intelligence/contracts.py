@@ -11,7 +11,7 @@ class Verdict(IntEnum):
 
     ACCEPT = 0
     REQUEST_CHANGE = 1  # L'utilisateur peut corriger le contenu (photo floue, numéro dans la bio).
-    REVIEW = 2          # Un humain tranche; le modèle ne décide pas seul.
+    REVIEW = 2          # Le staff peut décider.
     REJECT = 3          # Réservé aux cas où le signal est très sûr.
 
 

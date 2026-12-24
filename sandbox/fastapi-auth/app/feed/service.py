@@ -352,7 +352,10 @@ def _item_payload(
                 for interest in profile.interests
             ],
             "verified": profile.verification_status == "approved",
-            "is_online": last_active_at is not None and timedelta(0) <= now - last_active_at <= _ONLINE_WINDOW,
+            "is_online": (
+                last_active_at is not None
+                and timedelta(0) <= now - last_active_at <= _ONLINE_WINDOW,
+            ),
             "last_active_at": last_active_at.isoformat() if last_active_at else None,
             "badge": (
                 {"kind": "verified", "label": "Profil vérifié"}

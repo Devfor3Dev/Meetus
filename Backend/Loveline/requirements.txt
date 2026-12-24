@@ -11,7 +11,7 @@ djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1
 drf-spectacular==0.30.0
 
-# Fil de swipe, pipeline de données, traitement des médias (versions indicatives : figez avec pip freeze)
+# Fil de swipe, pipeline de données, traitement des médias (versions indicatives : à figez avec pip freeze)
 celery>=5.4,<6
 redis>=5,<8
 numpy>=2.0,<3
