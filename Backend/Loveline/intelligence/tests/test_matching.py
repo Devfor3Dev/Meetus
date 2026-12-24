@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import date
 
 import numpy as np
@@ -7,7 +8,7 @@ from intelligence import metrics
 from intelligence.bandit import Arm, order_by_thompson, sample
 from intelligence.eligibility import Preferences, Profile, age_on, mutually_eligible
 from intelligence.ranking import (
-    AffinityWeights, Person, exposure_multiplier, jaccard, rank, wilson_lower_bound,
+    AffinityWeights, Person, exposure_multiplier, jaccard, rank, score_candidate, wilson_lower_bound,
 )
 from intelligence.rerank import mmr
 from intelligence.vectors import ExactIndex, cosine, from_bytes, taste_vector, to_bytes, unit
@@ -111,6 +112,14 @@ class RankingTests(unittest.TestCase):
         far = self.person(3, [0, 1, 0], taste=[0, 1, 0])
         out = rank(viewer, [far, good], 2, np.random.default_rng(0), mmr_lambda=None)
         self.assertEqual(out[0].user_id, 2)
+
+    def test_boosted_candidate_receives_configured_score_multiplier(self):
+        viewer = self.person(1, [1, 0, 0])
+        candidate = self.person(2, [0.9, 0.1, 0])
+        boosted = replace(candidate, boosted=True)
+        normal_score = score_candidate(viewer, candidate, AffinityWeights(), np.random.default_rng(0)).score
+        boosted_score = score_candidate(viewer, boosted, AffinityWeights(), np.random.default_rng(0)).score
+        self.assertAlmostEqual(boosted_score, normal_score * 3)
 
     def test_one_sided_interest_is_penalized(self):
         viewer = self.person(1, [1, 0, 0])

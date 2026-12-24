@@ -75,6 +75,7 @@ class Person:
     filiere_id: int | None
     likes_received: int = 0
     views: int = 0
+    boosted: bool = False
 
 
 FEATURES_VERSION = 1
@@ -130,6 +131,7 @@ def score_candidate(
     cold_start_below: int = 30,
     popularity_weight: float = 0.3,
     prior: tuple[float, float] = (1.0, 4.0),
+    boost_multiplier: float = 3.0,
 ) -> Scored:
     same_filiere = viewer.filiere_id is not None and viewer.filiere_id == cand.filiere_id
     common = jaccard(viewer.interests, cand.interests)
@@ -150,7 +152,7 @@ def score_candidate(
 
     p_viewer = (p_viewer ** (1 - popularity_weight)) * (popularity ** popularity_weight)
     exposure = exposure_multiplier(views, target_views)
-    score = p_viewer * p_cand * exposure
+    score = p_viewer * p_cand * exposure * (boost_multiplier if cand.boosted else 1.0)
     features = PairFeatures(
         cosine=cos_viewer,
         cosine_reverse=cos_cand,
@@ -173,6 +175,7 @@ def rank(
     *,
     mmr_lambda: float | None = 0.8,
     pool_factor: int = 5,
+    boost_multiplier: float = 3.0,
 ) -> list[Scored]:
     """Renvoie les `k` profils à afficher.
 
@@ -180,7 +183,7 @@ def rank(
     """
     if k < 1:
         raise ValueError("k doit être >= 1")
-    scored = [score_candidate(viewer, c, w, rng) for c in candidates]
+    scored = [score_candidate(viewer, c, w, rng, boost_multiplier=boost_multiplier) for c in candidates]
     pool = heapq.nlargest(k * pool_factor, scored, key=lambda s: s.score)
     if mmr_lambda is None or len(pool) <= 1:
         return pool[:k]

@@ -20,7 +20,7 @@ class PipelineTests(TestCase):
 
     def impression(self, decision="", **kw):
         return Impression.objects.create(request_id="00000000-0000-0000-0000-000000000001", viewer=self.v, shown=self.s, position=0,
-                                          policy="ranked", algo_version="hand-v1", features=GOOD, decision=decision,
+                                          policy="ranked", algo_version="hand-v1", features=kw.pop("features", GOOD), decision=decision,
                                           decided_at=timezone.now() if decision else None, **kw)
 
     def test_reconcile_repairs_drifted_counters(self):

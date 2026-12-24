@@ -155,9 +155,18 @@ CELERY_TIMEZONE = 'UTC'
 FEED_SIZE = 10                  # profils par appel
 FEED_EXPLORE_RATE = 0.05        # part des places tirées au hasard : données sans biais du classement
 FEED_POOL_LIMIT = 600           # candidats chargés au maximum avant classement
+FEED_PRIORITY_SLOTS = 2         # places réservées aux super likes reçus
 FEED_IN_FLIGHT_MINUTES = 15     # un profil montré sans décision n'est pas reproposé pendant ce délai
 FEED_RESURFACE_DAYS = 30        # délai avant la 2e chance d'un profil passé (puis 60, 120 jours)
 FEED_MAX_APPEARANCES = 4        # 1 affichage + 3 chances de plus, au maximum
+FEED_REWIND_WINDOW_SECONDS = 600
+FEED_BOOST_MINUTES = 30
+BOOST_MULTIPLIER = 3
+FEED_ENTITLEMENTS = {
+    'medium': {'rewinds_per_day': 0, 'super_likes_per_day': 1, 'boosts_per_month': 0},
+    'premium': {'rewinds_per_day': None, 'super_likes_per_day': 5, 'boosts_per_month': 1},
+    'gold': {'rewinds_per_day': None, 'super_likes_per_day': 10, 'boosts_per_month': 3},
+}
 VECTOR_DIM = 384                # dimension des vecteurs de profil ; celle du modèle d'embeddings
 
 ANALYTICS_EVENT_RETENTION_DAYS = 180   # les événements bruts sont purgés, les agrégats gardés

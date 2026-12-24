@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <module version="4">
   <component name="FacetManager">
+    <facet type="django" name="Django">
+      <configuration>
+        <option name="rootFolder" value="$MODULE_DIR$/Backend/Loveline" />
+        <option name="settingsModule" value="Loveline/settings.py" />
+        <option name="manageScript" value="$MODULE_DIR$/Backend/Loveline/manage.py" />
+        <option name="environment" value="&lt;map/&gt;" />
+        <option name="doNotUseTestRunner" value="false" />
+        <option name="trackFilePattern" value="migrations" />
+      </configuration>
+    </facet>
     <facet type="Python" name="Python">
       <configuration sdkName="Python 3.13 (loveline)" />
     </facet>

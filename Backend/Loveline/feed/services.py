@@ -195,14 +195,20 @@ def build_feed(viewer, *, size: int | None = None, now: datetime | None = None, 
     scored = {}
     if slots and rest:
         flags = policy.explore_flags(slots, settings.FEED_EXPLORE_RATE, rng)
-        ranked = rank(viewer_entry.person, list(rest.values()), slots, rng, weights)
+        ranked = rank(
+            viewer_entry.person, list(rest.values()), slots, rng, weights,
+            boost_multiplier=settings.BOOST_MULTIPLIER,
+        )
         ranked_ids = [s.user_id for s in ranked]
         explore_ids = policy.pick_explore(list(rest), set(ranked_ids), sum(flags), rng)
         composed += policy.compose(ranked_ids, explore_ids, flags)
         scored = {s.user_id: s for s in ranked}
     for uid, _ in composed:
         if uid not in scored:  # place prioritaire ou tirée au hasard : on calcule quand même ses mesures, pour le journal
-            scored[uid] = score_candidate(viewer_entry.person, persons[uid], weights, rng)
+            scored[uid] = score_candidate(
+                viewer_entry.person, persons[uid], weights, rng,
+                boost_multiplier=settings.BOOST_MULTIPLIER,
+            )
 
     counts = selectors.histories(viewer, {uid for uid, _ in composed})
     request_id = uuid.uuid4()
