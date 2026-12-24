@@ -120,6 +120,7 @@ class BuildFeedTests(TestCase):
 
     def test_empty_pool_gives_an_empty_page(self):
         lonely = make_user("seule", "F")
+        Block.objects.bulk_create([Block(blocker=lonely, blocked=user) for user in self.men])
         self.assertEqual(services.build_feed(lonely, size=5, rng=self.rng).items, [])
 
 
@@ -200,6 +201,8 @@ class ApiTests(TestCase):
         data = self.client.get("/feed/?size=3").json()
         self.assertEqual(len(data["items"]), 3)
         item = data["items"][0]
+        self.assertIn("impression_id", item)
+        self.assertFalse(item["super_liked_you"])
         self.assertEqual(item["profile"]["media"][0]["kind"], "video")
         self.assertIn("thumbnail_url", item["profile"]["media"][0])
         swipe = self.post("/feed/swipes/", {"impression_id": item["impression_id"], "decision": "like"})
@@ -336,17 +339,16 @@ class SuperLikeRewindBoostTests(TestCase):
         self.assertEqual(ctx.exception.code, "cannot_rewind_match")
 
     def test_rewind_quota_follows_the_plan(self):
-        for _ in range(2):
-            item = self.shown(self.a)[0]
-            services.record_swipe(self.a, item.impression.pk, "pass")
-            try:
-                services.rewind(self.a)
-            except services.FeedError as exc:
-                self.assertEqual(exc.code, "entitlement_required")  # 1 retour par jour au plan gratuit
+        first, second = self.shown(self.a, size=2)
+        services.record_swipe(self.a, first.impression.pk, "pass")
+        self.assertEqual(services.rewind(self.a).impression.pk, first.impression.pk)
+        with self.assertRaises(services.FeedError) as ctx:
+            services.rewind(self.a)
+        self.assertEqual(ctx.exception.code, "entitlement_required")
+
         Subscription.objects.create(user=self.a, plan="premium")
-        item = self.shown(self.a)[0]
-        services.record_swipe(self.a, item.impression.pk, "pass")
-        self.assertEqual(services.rewind(self.a).impression.pk, item.impression.pk)
+        services.record_swipe(self.a, second.impression.pk, "pass")
+        self.assertEqual(services.rewind(self.a).impression.pk, second.impression.pk)
 
     # Boost
     def test_boost_starts_once_and_follows_the_monthly_quota(self):

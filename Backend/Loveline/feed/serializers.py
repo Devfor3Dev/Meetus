@@ -39,3 +39,11 @@ def profile_payload(user, media_in_order, url_for: Callable[[object], str]) -> d
         "badge": badge_payload(user),
         "media": [media_payload(m, url_for) for m in media_in_order],
     }
+
+
+def item_payload(item, url_for: Callable[[object], str]) -> dict:
+    return {
+        "impression_id": item.impression.pk,
+        "profile": profile_payload(item.user, item.media, url_for),
+        "super_liked_you": item.super_liked_you,
+    }
