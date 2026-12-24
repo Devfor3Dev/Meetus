@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 /// Attention! n'écrivez jamais l'identifiant de google dans un widget
 abstract final class ApiConfig {
   /// 10.0.2.2 est l'alias de « localhost de la machine hôte » dans l'émulateur
-  /// Android. Sur un vrai tel, passez l'adresse de votre machine ou un tunnel.
+  /// Android. Sur un vrai tel, passe l'adresse de ta machine ou un tunnel.
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://10.0.2.2:8000',

@@ -9,6 +9,7 @@ class AuthUser {
     required this.email,
     required this.isVerified,
     required this.needsIdentity,
+    this.profileComplete = false,
     this.firstName,
     this.lastName,
   });
@@ -21,6 +22,7 @@ class AuthUser {
       lastName: json['last_name'] as String?,
       isVerified: json['is_verified'] as bool? ?? false,
       needsIdentity: json['needs_identity'] as bool? ?? false,
+      profileComplete: json['profile_complete'] as bool? ?? false,
     );
   }
 
@@ -33,6 +35,9 @@ class AuthUser {
   /// True tant que le prénom et le nom ne sont pas enregistrés, par exemple
   /// après une première connexion Google ou Facebook.
   final bool needsIdentity;
+
+  /// True quand le parcours de création du profil est terminé (côté serveur).
+  final bool profileComplete;
 
   CurrentUserProfile toProfile() => CurrentUserProfile(
         id: id,

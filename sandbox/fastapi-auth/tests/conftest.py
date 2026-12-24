@@ -6,6 +6,7 @@ from app.auth.providers import InvalidProviderToken, ProviderIdentity
 from app.config import Settings
 from app.database import Base
 from app.main import create_app
+from app.profile import models as _profile_models  # noqa: F401
 from app.users import models as _user_models  # noqa: F401
 
 PASSWORD = "un-bon-mot-de-passe"
@@ -33,22 +34,23 @@ class FakeVerifier:
 
 class RecordingSender:
     def __init__(self) -> None:
-        self.sent: list[tuple[str, str, str]] = []
+        self.sent: list[tuple[str, str, str, str]] = []
 
-    def send_verification(self, to: str, first_name: str, link: str) -> None:
-        self.sent.append((to, first_name, link))
+    def send_otp(self, to: str, first_name: str, code: str, link: str) -> None:
+        self.sent.append((to, first_name, code, link))
 
-    def last_token(self) -> str:
-        return self.sent[-1][2].split("token=")[1]
+    def last_code(self) -> str:
+        return self.sent[-1][2]
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path) -> Settings:
     return Settings(
         database_url="sqlite://",
         jwt_secret="secret-de-test-secret-de-test-123456",
         public_base_url="http://api.test",
         cookie_secure=False,
+        media_dir=str(tmp_path / "media"),
     )
 
 
@@ -104,13 +106,29 @@ def register(client: TestClient, email: str = EMAIL, **overrides):
     return client.post("/auth/register", json=body)
 
 
-def login(client: TestClient, email: str = EMAIL, password: str = PASSWORD):
+def login_start(client: TestClient, email: str = EMAIL, password: str = PASSWORD):
+    """Première moitié de la connexion : mot de passe, puis le code part par e-mail (202)."""
     return client.post("/auth/login", json={"email": email, "password": password})
+
+
+def verify_code(client: TestClient, email: str = EMAIL, code: str | None = None):
+    """Envoie le code reçu par e-mail. Par défaut, le dernier code envoyé."""
+    code = code or client.app.state.email_sender.last_code()
+    return client.post("/auth/otp/verify", json={"email": email, "code": code})
+
+
+def login(client: TestClient, email: str = EMAIL, password: str = PASSWORD):
+    """Connexion complète : mot de passe puis code. Retourne la réponse qui ouvre la session,
+    ou celle qui a refusé le mot de passe."""
+    first = login_start(client, email, password)
+    if first.status_code != 202:
+        return first
+    return verify_code(client, email)
 
 
 def verified_account(client: TestClient, sender: RecordingSender, email: str = EMAIL) -> None:
     assert register(client, email).status_code == 202
-    assert client.get("/auth/verify", params={"token": sender.last_token()}).status_code == 200
+    assert verify_code(client, email, sender.last_code()).status_code == 200
 
 
 def bearer(response) -> dict[str, str]:

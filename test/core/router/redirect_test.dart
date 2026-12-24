@@ -7,14 +7,14 @@ String? _go(
   bool seen = true,
   bool authenticated = false,
   bool needsIdentity = false,
-  bool holdInFlow = false,
+  bool needsProfile = false,
 }) {
   return resolveRedirect(
     location: location,
     hasSeenOnboarding: seen,
     isAuthenticated: authenticated,
     needsIdentity: needsIdentity,
-    holdInFlow: holdInFlow,
+    needsProfile: needsProfile,
   );
 }
 
@@ -30,8 +30,9 @@ void main() {
       expect(_go(Routes.auth), isNull);
     });
 
-    test('ne peut pas atteindre l’accueil', () {
+    test('ne peut pas atteindre l’accueil ni la création du profil', () {
       expect(_go(Routes.home), Routes.auth);
+      expect(_go(Routes.profileSetup), Routes.auth);
     });
   });
 
@@ -43,9 +44,24 @@ void main() {
       }
     });
 
-    test('reste sur le flux tant que la bienvenue n’a pas été vue', () {
-      expect(_go(Routes.auth, authenticated: true, holdInFlow: true), isNull);
-      expect(_go(Routes.home, authenticated: true, holdInFlow: true), Routes.auth);
+  });
+
+  group('utilisateur connecté qui doit créer son profil', () {
+    test('reste sur la création du profil', () {
+      expect(_go(Routes.profileSetup, authenticated: true, needsProfile: true), isNull);
+      for (final route in [Routes.onboarding, Routes.auth, Routes.home]) {
+        expect(
+          _go(route, authenticated: true, needsProfile: true),
+          Routes.profileSetup,
+        );
+      }
+    });
+
+    test('l’identité passe avant le profil', () {
+      expect(
+        _go(Routes.profileSetup, authenticated: true, needsIdentity: true, needsProfile: true),
+        Routes.auth,
+      );
     });
   });
 
@@ -58,6 +74,10 @@ void main() {
 
     test('reste sur l’accueil', () {
       expect(_go(Routes.home, authenticated: true), isNull);
+    });
+
+    test('ne retourne pas à la création du profil', () {
+      expect(_go(Routes.profileSetup, authenticated: true), Routes.home);
     });
   });
 }

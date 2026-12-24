@@ -11,8 +11,8 @@ import 'google_id_token_source.dart';
 
 /// Résultat de `POST /auth/check-email`.
 ///
-/// `isVerified` est indispensable, : un compte qui existe sans
-/// être vérifié doit reprendre la vérification de l'e-mail,
+/// `isVerified` est indispensable : un compte qui existe sans être vérifié doit
+/// reprendre la vérification de l'e-mail par code.
 class EmailCheckResult {
   const EmailCheckResult({required this.exists, required this.isVerified});
 
@@ -20,10 +20,13 @@ class EmailCheckResult {
   final bool isVerified;
 }
 
-/// Point de contact avec les endpoints `/auth/*`,
+/// Point de contact avec les endpoints `/auth/*`.
 ///
-/// Chaque méthode traduit une erreur Dio en [AuthException] avec un message public
-
+/// Chaque méthode traduit une erreur Dio en [AuthException] avec un message public.
+///
+/// Connexion et inscription passent toutes les deux par un code à usage unique envoyé
+/// par e-mail : `register` ou `loginWithPassword` déclenchent l'envoi, puis `verifyOtp`
+/// contrôle le code et ouvre la session.
 @lazySingleton
 class AuthRepository {
   AuthRepository(this._dio, this._sessionStore, this._google, this._facebook);
@@ -52,21 +55,8 @@ class AuthRepository {
     }
   }
 
-  /// Bouton « Je n'ai rien reçu ». La réponse du serveur est toujours la même, que
-  /// le compte existe ou non.
-  Future<void> resendVerificationEmail(String email) async {
-    try {
-      await _dio.post<Map<String, dynamic>>(
-        '/auth/resend-verification',
-        data: {'email': email},
-        options: _public,
-      );
-    } on DioException catch (error) {
-      throw _mapError(error);
-    }
-  }
-
-  /// Crée le compte, non vérifié côté serveur. On Ne connecte PAS l'utilisateur encore
+  /// Crée le compte, non vérifié côté serveur, et envoie le code. On ne connecte PAS
+  /// encore l'utilisateur : c'est `verifyOtp` qui ouvre la session.
   Future<void> register({
     required String email,
     required String firstName,
@@ -89,20 +79,46 @@ class AuthRepository {
     }
   }
 
-  /// Connexion par e-mail et mot de passe. Le jeton de renouvellement arrive dans
-  /// un cookie HttpOnly
-  Future<AuthUser> login({required String email, required String password}) async {
+  /// Première moitié de la connexion : contrôle le mot de passe, puis le serveur envoie
+  /// un code par e-mail (réponse 202). La session s'ouvre avec [verifyOtp].
+  Future<void> loginWithPassword({required String email, required String password}) async {
     try {
-      final response = await _dio.post<Map<String, dynamic>>(
+      await _dio.post<Map<String, dynamic>>(
         '/auth/login',
         data: {'email': email, 'password': password},
         options: _public,
       );
-      final token = response.data?['access_token'] as String?;
-      if (token == null || token.isEmpty) throw AuthException.generic();
-      return await _openSession(token);
     } on DioException catch (error) {
       throw _mapError(error, contextLogin: true);
+    }
+  }
+
+  /// Contrôle le code reçu par e-mail et ouvre la session. Sert à l'inscription (le code
+  /// confirme aussi l'adresse) comme à la connexion.
+  Future<AuthUser> verifyOtp({required String email, required String code}) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/auth/otp/verify',
+        data: {'email': email, 'code': code},
+        options: _public,
+      );
+      return await _openFromAuthOut(response.data);
+    } on DioException catch (error) {
+      throw _mapError(error);
+    }
+  }
+
+  /// Bouton « Je n'ai rien reçu ». La réponse du serveur est toujours la même, que le
+  /// compte existe ou non.
+  Future<void> resendOtp(String email) async {
+    try {
+      await _dio.post<Map<String, dynamic>>(
+        '/auth/otp/resend',
+        data: {'email': email},
+        options: _public,
+      );
+    } on DioException catch (error) {
+      throw _mapError(error);
     }
   }
 
@@ -162,34 +178,26 @@ class AuthRepository {
   Future<AuthUser> _signInWithProvider(String path, Map<String, dynamic> body) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(path, data: body, options: _public);
-      final token = response.data?['access_token'] as String?;
-      final userJson = response.data?['user'];
-      if (token == null || token.isEmpty || userJson is! Map<String, dynamic>) {
-        throw AuthException.generic();
-      }
-      final user = AuthUser.fromJson(userJson);
-      await _sessionStore.setSession(accessToken: token, needsIdentity: user.needsIdentity);
-      _sessionStore.setCurrentUser(user.toProfile());
-      return user;
+      return await _openFromAuthOut(response.data);
     } on DioException catch (error) {
       throw _mapError(error);
     }
   }
 
-  /// Ouvre la session après un login par mot de passe. Le profil est lu avec le
-  ///nouveau jeton pour qu'aucune session à moitié ouverte
-  /// n'existe si cette lecture échoue.
-  Future<AuthUser> _openSession(String token) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/auth/me',
-      options: Options(
-        headers: {'Authorization': 'Bearer $token'},
-        extra: const {kRequiresAuthOptionKey: false},
-      ),
-    );
-    final user = AuthUser.fromJson(response.data ?? const {});
-    await _sessionStore.setSession(accessToken: token, needsIdentity: user.needsIdentity);
+  /// Réponse `{access_token, user}` : ouvre la session et range le profil.
+  Future<AuthUser> _openFromAuthOut(Map<String, dynamic>? data) async {
+    final token = data?['access_token'] as String?;
+    final userJson = data?['user'];
+    if (token == null || token.isEmpty || userJson is! Map<String, dynamic>) {
+      throw AuthException.generic();
+    }
+    final user = AuthUser.fromJson(userJson);
     _sessionStore.setCurrentUser(user.toProfile());
+    await _sessionStore.setSession(
+      accessToken: token,
+      needsIdentity: user.needsIdentity,
+      needsProfile: !user.profileComplete,
+    );
     return user;
   }
 
@@ -213,38 +221,44 @@ class AuthRepository {
 
     switch (code) {
       case 'email_domain_not_allowed':
-        return const AuthException("Utilisez l'adresse e-mail .");
+        return const AuthException("Utilise l'adresse e-mail de ton établissement.");
       case 'email_not_verified':
-        return const AuthException("Confirmez d'abord votre adresse e-mail.");
+        return const AuthException("Confirme d'abord ton adresse e-mail.");
       case 'account_exists_other_method':
         return const AuthException(
-          "Un compte existe déjà avec cette adresse. Connectez-vous avec l'autre méthode.",
+          "Un compte existe déjà avec cette adresse. Connecte-toi avec l'autre méthode.",
         );
       case 'provider_email_missing':
         return const AuthException(
-          "Cette connexion n'a pas fourni d'adresse e-mail. Choisissez un autre moyen.",
+          "Cette connexion n'a pas donné d'adresse e-mail. Choisis un autre moyen.",
         );
       case 'weak_password':
         return const AuthException("Ce mot de passe n'est pas assez solide.");
+      case 'invalid_otp':
+        return const AuthException("Ce code n'est pas le bon. Vérifie-le et réessaie.");
+      case 'otp_expired':
+        return const AuthException('Ce code a expiré. Demande-en un nouveau.');
+      case 'too_many_otp_attempts':
+        return const AuthException('Trop d’essais. Demande un nouveau code.');
     }
 
     if (status == 401 && contextLogin) {
       return const AuthException('E-mail ou mot de passe incorrect.');
     }
     if (status == 401) {
-      return const AuthException("La connexion n'a pas pu être confirmée. Réessayez.");
+      return const AuthException("La connexion n'a pas pu être confirmée. Réessaie.");
     }
     if (status == 409 && contextRegister) {
       return const AuthException('Un compte existe déjà avec cet e-mail.');
     }
     if (status == 422) {
-      return const AuthException('Certaines informations sont invalides. Vérifiez-les et réessayez.');
+      return const AuthException('Certaines informations sont invalides. Vérifie-les et réessaie.');
     }
     if (status == 429) {
-      return const AuthException('Trop de tentatives. Réessayez dans quelques minutes.');
+      return const AuthException('Trop de tentatives. Réessaie dans quelques minutes.');
     }
     if (status >= 500) {
-      return const AuthException('Le service rencontre un problème. Réessayez dans un instant.');
+      return const AuthException('Le service rencontre un problème. Réessaie dans un instant.');
     }
     return AuthException.generic();
   }

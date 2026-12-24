@@ -11,11 +11,11 @@ class AuthException implements Exception {
   final bool isCancelled;
 
   factory AuthException.network() => const AuthException(
-        'Connexion impossible. Vérifiez votre réseau et réessayez.',
+        'Connexion impossible. Vérifie ton réseau et réessaie.',
       );
 
   factory AuthException.generic() => const AuthException(
-        'Une erreur est survenue. Réessayez dans un instant.',
+        'Une erreur est survenue. Réessaie dans un instant.',
       );
 
   factory AuthException.cancelled() => const AuthException('', isCancelled: true);

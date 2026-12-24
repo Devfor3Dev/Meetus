@@ -9,7 +9,7 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
 
 ---
 
-## 📋 Table des matières
+##  Table des matières
 
 - [Fonctionnalités & Architecture](#-fonctionnalités--architecture)
 - [Prérequis](#-prérequis)
@@ -17,24 +17,25 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
   - [Option A : Exécution Native (Python / Virtualenv)](#option-a--exécution-native-python--virtualenv)
   - [Option B : Exécution via Docker Compose](#option-b--exécution-via-docker-compose)
 - [Configuration des Variables d'Environnement](#-configuration-des-variables-denvironnement)
-- [Simulation de la Vérification par E-mail & Deep Link](#-simulation-de-la-vérification-par-e-mail--deep-link)
+- [Simulation de l'e-mail du code OTP](#-simulation-de-le-mail-du-code-otp)
 - [Exposition Réseau & Tunnels (Ngrok)](#-exposition-réseau--tunnels-ngrok)
 - [Documentation des Endpoints API](#-documentation-des-endpoints-api)
 - [Tests Automatisés & Qualité](#-tests-automatisés--qualité)
 
 ---
 
-## 🏗️ Fonctionnalités & Architecture
+## ️ Fonctionnalités & Architecture
 
 - **Gestion des sessions JWT :** Émission de jetons d'accès éphémères (`Bearer Token`) et de jetons de rafraîchissement sécurisés (`HttpOnly Cookie`).
 - **Rotation & Révocation :** Révocation automatique des sessions en cas de réutilisation frauduleuse de jetons.
 - **Support Multi-fournisseurs :** Validation des jetons d'identité Google et Facebook avec vérification côté serveur.
 - **Sécurité anti-brute-force :** Verrouillage automatique des comptes après 5 échecs consécutifs.
+- **Fil de profils :** Cartes, médias, préférences, swipes, matchs, blocages, signalements et quotas de démonstration.
 - **Base de données polyvalente :** Fonctionne nativement sur **SQLite** en développement local, ou **PostgreSQL** via Docker Compose.
 
 ---
 
-## 🛠️ Prérequis
+##  Prérequis
 
 - **Python :** `>= 3.11`
 - **Pip** & **Virtualenv**
@@ -42,7 +43,7 @@ Ce serveur d'essai léger basé sur **FastAPI** implémente l'intégralité du c
 
 ---
 
-## 🚀 Installation & Démarrage Rapide
+##  Installation & Démarrage Rapide
 
 ### Option A : Exécution Native (Python / Virtualenv)
 
@@ -92,14 +93,15 @@ L'API sera accessible sur `http://localhost:8000`.
 
 ---
 
-## ⚙️ Configuration des Variables d'Environnement
+##  Configuration des Variables d'Environnement
 
 Le fichier `.env` accepte les paramètres suivants :
 
 | Variable | Description | Valeur par défaut | Obligatoire |
 | --- | --- | --- | --- |
 | `JWT_SECRET` | Clé secrète de signature des jetons JWT | *Aucune* | **Oui** |
-| `PUBLIC_BASE_URL` | URL publique du serveur pour générer les liens e-mail | `http://localhost:8000` | **Oui** |
+| `PUBLIC_BASE_URL` | URL publique du serveur, pour le bouton « Ouvrir Loveline » | `http://localhost:8000` | **Oui** |
+| `MEDIA_DIR` | Dossier des médias et documents envoyés | `./media` | Non |
 | `COOKIE_SECURE` | Exige HTTPS pour le cookie `refresh_token` (`false` en dev HTTP) | `false` | Non |
 | `DATABASE_URL` | URL de connexion SQLAlchemy (SQLite / PostgreSQL) | `sqlite:///./sandbox.db` | Non |
 | `GOOGLE_CLIENT_ID` | Client ID OAuth Web pour vérifier les jetons Google | *Vide* | Pour Google |
@@ -109,23 +111,22 @@ Le fichier `.env` accepte les paramètres suivants :
 
 ---
 
-## 📩 Simulation de la Vérification par E-mail & Deep Link
+##  Simulation de l'e-mail du code OTP
 
-En environnement Sandbox local, l'envoi d'e-mails réels est désactivé. Le serveur simule l'envoi d'e-mails en affichant l'URL de vérification directement dans la **console terminal** :
+En environnement Sandbox local, l'envoi d'e-mails réels est désactivé. Le serveur écrit le code dans la **console terminal** :
 
-1. Lors de l'inscription d'un nouvel utilisateur, le terminal affiche :
+1. À l'inscription, ou à la connexion une fois le mot de passe accepté, le terminal affiche :
    ```text
-   ================================================================================
-   LIEN DE CONFIRMATION D'E-MAIL :
-   http://localhost:8000/auth/verify?token=eyJhbGciOi...
-   ================================================================================
+   Code de vérification pour awa@exemple.tg (Awa) : 482913 | ouvrir l'app : http://localhost:8000/auth/otp/open
    ```
-2. Ouvrez ce lien dans votre navigateur ou directement sur le téléphone.
-3. Le lien renvoie une page web qui déclenche le Deep Link `loveline://verified` pour ramener automatiquement l'utilisateur dans l'application mobile Loveline.
+2. Copie le code, puis colle-le dans l'écran « Entre le code reçu par e-mail » de l'application.
+3. Le lien `/auth/otp/open` imite le bouton « Ouvrir Loveline » de l'e-mail : ouvert sur le téléphone, il déclenche `loveline://otp` et ramène dans l'application.
+
+Le code vaut dix minutes (`OTP_TTL_SECONDS`), cinq essais (`OTP_MAX_ATTEMPTS`), et un renvoi n'est possible qu'après 60 secondes (`RESEND_COOLDOWN_SECONDS`).
 
 ---
 
-## 🌐 Exposition Réseau & Tunnels (Ngrok)
+##  Exposition Réseau & Tunnels (Ngrok)
 
 Pour permettre à un **téléphone physique** de contacter le serveur Sandbox local :
 
@@ -141,28 +142,45 @@ Pour permettre à un **téléphone physique** de contacter le serveur Sandbox lo
 
 ---
 
-## 📡 Documentation des Endpoints API
+##  Documentation des Endpoints API
 
 Toutes les réponses d'erreur suivent le format standardisé `{"error": {"code": "...", "message": "..."}}`.
 
 | Endpoint | Méthode | Rôle |
 | --- | --- | --- |
 | `POST /auth/check-email` | `POST` | Vérifie l'existence et l'état de vérification d'un compte. |
-| `POST /auth/register` | `POST` | Inscription initiale (envoie l'e-mail de confirmation). |
-| `GET /auth/verify` | `GET` | Valide le jeton e-mail et redirige vers `loveline://verified`. |
-| `POST /auth/login` | `POST` | Authentification e-mail / mot de passe. |
+| `POST /auth/register` | `POST` | Inscription initiale (envoie le code). |
+| `POST /auth/otp/verify` | `POST` | Contrôle le code et ouvre la session (inscription et connexion). |
+| `POST /auth/otp/resend` | `POST` | Renvoie un code (réponse toujours identique). |
+| `GET /auth/otp/open` | `GET` | Page du bouton de l'e-mail, redirige vers `loveline://otp`. |
+| `POST /auth/login` | `POST` | Mot de passe contrôlé, puis le code part (202). |
+| `PATCH /me/profile` | `PATCH` | Genre, âge, filière, centres d'intérêt, bio. |
+| `POST /me/profile/complete` | `POST` | Termine la création du profil (422 s'il manque quelque chose). |
+| `POST /me/media`, `DELETE /me/media/{id}` | | Vidéos et photos (5 de chaque, 20 s et 20 Mo, 10 Mo). |
+| `POST /me/verification`, `/me/verification/defer` | | Document d'identité, ou report de 7 jours. |
 | `POST /auth/google` | `POST` | Connexion OAuth via Google ID Token. |
 | `POST /auth/facebook` | `POST` | Connexion via Facebook Access Token. |
 | `POST /auth/refresh` | `POST` | Renouvellement du jeton d'accès via le cookie `refresh_token`. |
 | `POST /auth/logout` | `POST` | Révocation de la session en cours. |
 | `GET /auth/me` | `GET` | Récupère le profil de l'utilisateur connecté. |
 | `PATCH /auth/me` | `PATCH` | Met à jour le nom et prénom de l'utilisateur. |
+| `GET /feed/` | `GET` | Renvoie des cartes pour les profils complets compatibles, avec leurs médias. |
+| `GET /feed/preferences/` | `GET` | Lit les filtres d'âge, de vérification et de filière. |
+| `PUT /feed/preferences/` | `PUT` | Modifie ces filtres. |
+| `POST /feed/swipes/` | `POST` | Enregistre un like, un pass ou un super like et crée le match réciproque. |
+| `POST /feed/rewind/`, `/feed/boost/` | `POST` | Annule un swipe récent ou active un boost. |
+| `GET /feed/entitlements/` | `GET` | Renvoie les quotas du plan sandbox `medium`. |
+| `POST /feed/block/`, `/feed/report/` | `POST` | Bloque ou signale un profil. |
+| `GET /feed/media/{id}` | `GET` | Sert le média avec l'URL temporaire signée renvoyée dans la carte. |
+| `POST /events/` | `POST` | Valide et stocke les événements envoyés par l'application. |
+
+Le fil n'invente pas de profils : il ne renvoie que les comptes ayant terminé leur profil, ajouté au moins une photo ou vidéo, et correspondant aux critères des deux personnes. Si aucun autre compte ne remplit ces conditions, `items` est simplement vide. Les URLs de média sont absolues et signées pour une heure afin que le lecteur Flutter puisse charger photos et vidéos sans en-tête JWT. Lancez `alembic upgrade head` pour créer les tables nécessaires au feed.
 
 ---
 
-## 🧪 Tests Automatisés & Qualité
+##  Tests Automatisés & Qualité
 
-Le projet Sandbox dispose d'une suite de 42 tests d'intégration couvrant le comportement complet des sessions et de la sécurité :
+La suite sandbox couvre l'authentification, les profils et le feed avec des tests d'intégration :
 
 ```bash
 # Exécuter l'ensemble des tests Pytest

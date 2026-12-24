@@ -12,7 +12,7 @@ void main() {
     expect(store.accessToken, isNull);
   });
 
-  test('une session ouverte est relue au démarrage suivant, sans garder le flux', () async {
+  test('une session ouverte est relue au démarrage suivant, avec ses indicateurs', () async {
     final storage = InMemorySecureStorage();
     await AuthSessionStore(storage).setSession(accessToken: 'jeton', needsIdentity: true);
 
@@ -21,17 +21,35 @@ void main() {
 
     expect(restored.isAuthenticated.value, isTrue);
     expect(restored.needsIdentity.value, isTrue);
-    expect(restored.holdInFlow.value, isFalse);
+    expect(restored.needsProfile.value, isTrue);
     expect(restored.accessToken, 'jeton');
   });
 
-  test('setSession garde l’utilisateur dans le flux jusqu’à releaseFlow', () async {
-    final store = AuthSessionStore(InMemorySecureStorage());
+  test('markProfileDone est conservé au redémarrage', () async {
+    final storage = InMemorySecureStorage();
+    final store = AuthSessionStore(storage);
     await store.setSession(accessToken: 'jeton', needsIdentity: false);
-    expect(store.holdInFlow.value, isTrue);
+    expect(store.needsProfile.value, isTrue);
 
-    store.releaseFlow();
-    expect(store.holdInFlow.value, isFalse);
+    await store.markProfileDone();
+    expect(store.needsProfile.value, isFalse);
+
+    final restored = AuthSessionStore(storage);
+    await restored.restore();
+    expect(restored.needsProfile.value, isFalse);
+  });
+
+  test('un profil déjà complet à la connexion ne rouvre pas le parcours', () async {
+    final store = AuthSessionStore(InMemorySecureStorage());
+    await store.setSession(accessToken: 'jeton', needsIdentity: false, needsProfile: false);
+    expect(store.needsProfile.value, isFalse);
+  });
+
+  test('sans indicateur fiable, le parcours du profil reprend', () async {
+    final storage = InMemorySecureStorage()..data[AppStorageKeys.secureAuthToken] = 'jeton';
+    final store = AuthSessionStore(storage);
+    await store.restore();
+    expect(store.needsProfile.value, isTrue);
   });
 
   test('markIdentityDone est conservé au redémarrage', () async {
@@ -52,14 +70,14 @@ void main() {
     expect(store.needsIdentity.value, isTrue);
   });
 
-  test('setSession règle l’identité et le flux avant l’état connecté', () async {
+  test('setSession règle l’identité et le profil avant l’état connecté', () async {
     final store = AuthSessionStore(InMemorySecureStorage());
     final seen = <(bool, bool, bool)>[];
     store.isAuthenticated.addListener(
       () => seen.add((
         store.isAuthenticated.value,
         store.needsIdentity.value,
-        store.holdInFlow.value,
+        store.needsProfile.value,
       )),
     );
 
@@ -76,7 +94,7 @@ void main() {
     await store.clear();
 
     expect(store.isAuthenticated.value, isFalse);
-    expect(store.holdInFlow.value, isFalse);
+    expect(store.needsProfile.value, isFalse);
     expect(store.accessToken, isNull);
     expect(storage.data, isEmpty);
   });

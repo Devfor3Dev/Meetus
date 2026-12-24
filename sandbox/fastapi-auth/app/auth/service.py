@@ -1,10 +1,14 @@
 """Inscription par e-mail, connexion, Google et Facebook, sessions.
 
+Inscription comme connexion par e-mail passent par un code à six chiffres envoyé par e-mail :
+`register` ou `login` l'envoient, `verify_otp` le contrôle et c'est le routeur qui ouvre la session.
+
 Chaque connexion crée une famille de jetons de renouvellement. Un jeton ne sert
 au cas cotraire on va révoquer toute la famille
 """
 
 import hashlib
+import hmac
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -15,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.emailer import EmailSender
-from app.auth.models import EmailVerificationToken, RefreshToken, SocialIdentity
+from app.auth.models import EmailOtp, RefreshToken, SocialIdentity
 from app.auth.passwords import hash_password, verify_password
 from app.auth.providers import InvalidProviderToken, ProviderIdentity, TokenVerifier
 from app.config import Settings
@@ -134,32 +138,58 @@ def email_status(db: Session, settings: Settings, email: str) -> tuple[bool, boo
     return (user is not None, bool(user and user.is_verified))
 
 
-def _send_verification(
-    db: Session, settings: Settings, sender: EmailSender, user: User, *, respect_cooldown: bool
+def _hash_otp(settings: Settings, user_id: str, code: str) -> str:
+    """Empreinte du code. Six chiffres se devinent vite : on la signe avec la clé du serveur
+    pour qu'une copie de la base ne permette pas de retrouver les codes."""
+    return hmac.new(
+        settings.jwt_secret.encode(), f"{user_id}:{code}".encode(), hashlib.sha256
+    ).hexdigest()
+
+
+def _active_otp(db: Session, user: User) -> EmailOtp | None:
+    return db.scalar(
+        select(EmailOtp)
+        .where(EmailOtp.user_id == user.id, EmailOtp.used_at.is_(None))
+        .order_by(EmailOtp.created_at.desc())
+    )
+
+
+def _issue_otp(
+    db: Session,
+    settings: Settings,
+    sender: EmailSender,
+    user: User,
+    purpose: str,
+    *,
+    respect_cooldown: bool,
 ) -> None:
     now = utcnow()
     if respect_cooldown:
-        last = db.scalar(
-            select(EmailVerificationToken)
-            .where(EmailVerificationToken.user_id == user.id)
-            .order_by(EmailVerificationToken.created_at.desc())
-        )
-        if last is not None and (
-            now - as_utc(last.created_at) < timedelta(seconds=settings.resend_cooldown_seconds)
+        active = _active_otp(db, user)
+        # Un code encore valable vient de partir : on n'en envoie pas un second tout de suite.
+        if active is not None and (
+            now - as_utc(active.created_at) < timedelta(seconds=settings.resend_cooldown_seconds)
         ):
             return
 
-    raw = secrets.token_urlsafe(32)
+    # Un nouveau code annule les précédents.
+    db.execute(
+        update(EmailOtp)
+        .where(EmailOtp.user_id == user.id, EmailOtp.used_at.is_(None))
+        .values(used_at=now)
+    )
+    code = f"{secrets.randbelow(10**6):06d}"
     db.add(
-        EmailVerificationToken(
+        EmailOtp(
             user_id=user.id,
-            token_hash=hashlib.sha256(raw.encode()).hexdigest(),
-            expires_at=now + timedelta(seconds=settings.verification_token_ttl_seconds),
+            purpose=purpose,
+            code_hash=_hash_otp(settings, user.id, code),
+            expires_at=now + timedelta(seconds=settings.otp_ttl_seconds),
         )
     )
     db.commit()
-    link = f"{settings.public_base_url.rstrip('/')}/auth/verify?token={raw}"
-    sender.send_verification(user.email, user.first_name or "", link)
+    link = f"{settings.public_base_url.rstrip('/')}/auth/otp/open"
+    sender.send_otp(user.email, user.first_name or "", code, link)
 
 
 def register(
@@ -199,34 +229,64 @@ def register(
         raise AppError(
             "email_already_registered", "Un compte existe déjà avec cet e-mail.", 409
         ) from None
-    _send_verification(db, settings, sender, user, respect_cooldown=False)
+    _issue_otp(db, settings, sender, user, "signup", respect_cooldown=False)
 
 
-def resend_verification(db: Session, settings: Settings, sender: EmailSender, email: str) -> None:
-    """Réponse identique que le compte existe ou non"""
+def resend_otp(db: Session, settings: Settings, sender: EmailSender, email: str) -> None:
+    """Réponse identique que le compte existe ou non.
+
+    Un compte pas encore vérifié reçoit un code d'inscription. Un compte vérifié n'en reçoit
+    un de connexion que si le mot de passe vient d'être accepté : sans cela, le code seul
+    suffirait à ouvrir une session et le mot de passe ne servirait à rien.
+    """
     user = _find_user(db, normalize_email(email))
-    if user is not None and not user.is_verified:
-        _send_verification(db, settings, sender, user, respect_cooldown=True)
-
-
-def verify_email(db: Session, raw_token: str) -> bool:
-    record = db.scalar(
-        select(EmailVerificationToken).where(
-            EmailVerificationToken.token_hash == hashlib.sha256(raw_token.encode()).hexdigest()
-        )
-    )
-    if record is None or record.used_at is not None or as_utc(record.expires_at) <= utcnow():
-        return False
-    user = db.get(User, record.user_id)
     if user is None:
-        return False
-    record.used_at = utcnow()
+        return
+    if not user.is_verified:
+        _issue_otp(db, settings, sender, user, "signup", respect_cooldown=True)
+        return
+
+    # Existe-t-il un code de connexion récent, donc un mot de passe accepté il y a peu ?
+    since = utcnow() - timedelta(seconds=settings.otp_ttl_seconds)
+    challenges = db.scalars(
+        select(EmailOtp).where(EmailOtp.user_id == user.id, EmailOtp.purpose == "login")
+    ).all()
+    if any(as_utc(c.created_at) > since for c in challenges):
+        _issue_otp(db, settings, sender, user, "login", respect_cooldown=True)
+
+
+def verify_otp(db: Session, settings: Settings, *, email: str, code: str) -> User:
+    """Contrôle le code. S'il est bon, il est consommé et l'adresse est confirmée."""
+    invalid = AppError("invalid_otp", "Ce code n'est pas le bon.", 400)
+    user = _find_user(db, normalize_email(email))
+    record = _active_otp(db, user) if user is not None else None
+    if user is None or record is None:
+        raise invalid
+
+    now = utcnow()
+    if as_utc(record.expires_at) <= now:
+        raise AppError("otp_expired", "Ce code a expiré. Demande-en un nouveau.", 400)
+    if record.attempts >= settings.otp_max_attempts:
+        raise AppError("too_many_otp_attempts", "Trop d'essais. Demande un nouveau code.", 429)
+
+    if not hmac.compare_digest(record.code_hash, _hash_otp(settings, user.id, code)):
+        record.attempts += 1
+        db.commit()
+        raise invalid
+
+    record.used_at = now
     user.is_verified = True
+    user.failed_logins = 0
+    user.locked_until = None
     db.commit()
-    return True
+    return user
 
 
-def login(db: Session, settings: Settings, *, email: str, password: str) -> IssuedSession:
+def login(
+    db: Session, settings: Settings, sender: EmailSender, *, email: str, password: str
+) -> None:
+    """Première moitié de la connexion : le mot de passe est contrôlé, puis un code part par
+    e-mail. La session s'ouvre avec `verify_otp`."""
     email = normalize_email(email)
     user = _find_user(db, email)
     now = utcnow()
@@ -250,7 +310,7 @@ def login(db: Session, settings: Settings, *, email: str, password: str) -> Issu
     user.failed_logins = 0
     user.locked_until = None
     db.commit()
-    return issue_session(db, settings, user)
+    _issue_otp(db, settings, sender, user, "login", respect_cooldown=True)
 
 
 # Google et Facebook

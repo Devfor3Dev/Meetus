@@ -66,5 +66,28 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>tg.loveline.otp</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>loveline</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>googlegmail</string>
+		<string>ms-outlook</string>
+		<string>message</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Loveline utilise l’appareil photo pour filmer tes vidéos, prendre tes photos et photographier ton document de vérification.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Loveline utilise le micro pour enregistrer le son de tes vidéos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Loveline accède à ta galerie pour que tu choisisses tes vidéos, tes photos et ton document de vérification.</string>
 </dict>
 </plist>

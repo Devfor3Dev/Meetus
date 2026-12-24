@@ -22,6 +22,9 @@ class AppTextField extends StatefulWidget {
     this.obscureText = false,
     this.keyboardType,
     this.maxLength,
+    this.minLines,
+    this.maxLines = 1,
+    this.hintText,
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
@@ -37,6 +40,9 @@ class AppTextField extends StatefulWidget {
   final bool obscureText;
   final TextInputType? keyboardType;
   final int? maxLength;
+  final int? minLines;
+  final int? maxLines;
+  final String? hintText;
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final Iterable<String>? autofillHints;
@@ -97,6 +103,8 @@ class _AppTextFieldState extends State<AppTextField> {
               focusNode: _focus,
               autofocus: widget.autofocus,
               obscureText: _obscured,
+              minLines: widget.obscureText ? 1 : widget.minLines,
+              maxLines: widget.obscureText ? 1 : widget.maxLines,
               keyboardType: widget.keyboardType,
               textInputAction: widget.textInputAction,
               textCapitalization: widget.textCapitalization,
@@ -111,6 +119,8 @@ class _AppTextFieldState extends State<AppTextField> {
               style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
               cursorColor: scheme.primary,
               decoration: InputDecoration(
+                hintText: widget.hintText,
+                hintStyle: theme.textTheme.bodyLarge,
                 filled: true,
                 fillColor: scheme.surface,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

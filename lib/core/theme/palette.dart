@@ -40,6 +40,15 @@ abstract final class Palette {
   static const Color lightOutline = Color(0xFF8C6B77);
   static const Color lightPrimary = Color(0xFFC2184A);
 
+  /// Lueur d'ambiance (voir GlowBackground). Mesurée sur les captures de référence :
+  /// PyCharm, la barre de recherche de Windows 11 et le profil YouTube posent tous une
+  /// tache de couleur qui part du bord haut et s'éteint avant le milieu de l'écran,
+  /// sur un fond presque noir. Ici la tache est bordeaux, avec un reflet rose flamme.
+  static const Color glowWine = Color(0xFFA01A3D);
+  static const Color glowFlame = Color(0xFFFF436F);
+  static const Color glowLightPrimary = Color(0xFFFF436F);
+  static const Color glowLightSecondary = Color(0xFFFFB3C4);
+
   /// Voile  sur les photos : un noir légèrement teinté de bordeaux, transparent
   /// en haut du dégradé, à 72 % au début du texte et à 90 % au pied de l'écran.
   static const Color scrimClear = Color(0x001A0509);

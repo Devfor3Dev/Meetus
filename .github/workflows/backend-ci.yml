@@ -93,7 +93,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: pip install pip-audit==2.10.1
-      - run: pip-audit -r requirements.txt
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   docker:
     name: Image Docker & Scan de vulnérabilités

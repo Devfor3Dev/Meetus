@@ -9,8 +9,10 @@ from tests.conftest import (
     bearer,
     error_code,
     login,
+    login_start,
     register,
     verified_account,
+    verify_code,
 )
 
 
@@ -26,24 +28,26 @@ def test_check_email_follows_the_account_state(client, sender: RecordingSender) 
         "is_verified": False,
     }
 
-    client.get("/auth/verify", params={"token": sender.last_token()})
+    verify_code(client)
     assert client.post("/auth/check-email", json={"email": EMAIL}).json() == {
         "exists": True,
         "is_verified": True,
     }
 
 
-def test_register_sends_one_link_and_stores_no_clear_password(
+def test_register_sends_one_code_and_stores_no_clear_password(
     client, sender: RecordingSender
 ) -> None:
     response = register(client, "  Awa@EXEMPLE.tg ")
 
     assert response.status_code == 202
     assert len(sender.sent) == 1
-    to, first_name, link = sender.sent[0]
+    to, first_name, code, link = sender.sent[0]
     assert to == EMAIL
     assert first_name == "Awa"
-    assert link.startswith("http://api.test/auth/verify?token=")
+    assert len(code) == 6
+    assert code.isdigit()
+    assert link == "http://api.test/auth/otp/open"
     with Session(client.app.state.engine) as db:
         user = db.query(User).one()
         assert user.is_verified is False
@@ -52,48 +56,62 @@ def test_register_sends_one_link_and_stores_no_clear_password(
         assert PASSWORD not in user.password_hash
 
 
-def test_verification_link_confirms_and_points_to_the_app(client, sender: RecordingSender) -> None:
+def test_the_right_code_confirms_the_email_and_opens_a_session(
+    client, sender: RecordingSender
+) -> None:
     register(client)
 
-    page = client.get("/auth/verify", params={"token": sender.last_token()})
+    response = verify_code(client)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["user"]["is_verified"] is True
+    assert body["user"]["profile_complete"] is False
+    assert "refresh_token" not in body
+    assert "httponly" in response.headers["set-cookie"].lower()
+    assert client.get("/auth/me", headers=bearer(response)).json()["email"] == EMAIL
+
+
+def test_the_email_button_page_points_to_the_app(client) -> None:
+    page = client.get("/auth/otp/open")
 
     assert page.status_code == 200
-    assert "loveline://verified" in page.text
+    assert "loveline://otp" in page.text
     assert page.headers["content-type"].startswith("text/html")
-
-
-def test_verification_link_works_once_only(client, sender: RecordingSender) -> None:
-    register(client)
-    token = sender.last_token()
-    client.get("/auth/verify", params={"token": token})
-
-    again = client.get("/auth/verify", params={"token": token})
-
-    assert again.status_code == 400
-    assert "loveline://" not in again.text
-
-
-def test_garbage_verification_token_is_refused(client) -> None:
-    assert client.get("/auth/verify", params={"token": "nimporte-quoi"}).status_code == 400
 
 
 def test_login_is_refused_until_the_email_is_verified(client, sender: RecordingSender) -> None:
     register(client)
 
-    refused = login(client)
+    refused = login_start(client)
     assert refused.status_code == 403
     assert error_code(refused) == "email_not_verified"
 
-    client.get("/auth/verify", params={"token": sender.last_token()})
+    verify_code(client)
     assert login(client).status_code == 200
 
 
-def test_login_opens_a_session_with_an_http_only_cookie(client, sender: RecordingSender) -> None:
+def test_login_needs_the_password_then_the_code(client, sender: RecordingSender) -> None:
+    verified_account(client, sender)
+    sender.sent.clear()
+
+    first = login_start(client)
+
+    assert first.status_code == 202
+    assert first.json() == {"otp_required": True}
+    assert "set-cookie" not in first.headers
+    assert len(sender.sent) == 1
+
+    second = verify_code(client)
+    assert second.status_code == 200
+    assert second.json()["user"]["first_name"] == "Awa"
+
+
+def test_login_session_uses_an_http_only_cookie(client, sender: RecordingSender) -> None:
     verified_account(client, sender)
 
     response = login(client)
 
-    assert "refresh_token" not in response.json()
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie
     assert "samesite=strict" in cookie
@@ -106,12 +124,14 @@ def test_login_opens_a_session_with_an_http_only_cookie(client, sender: Recordin
 
 def test_wrong_password_and_unknown_email_look_the_same(client, sender: RecordingSender) -> None:
     verified_account(client, sender)
+    sender.sent.clear()
 
-    wrong = login(client, password="faux-faux-faux")
-    unknown = login(client, email="personne@exemple.tg")
+    wrong = login_start(client, password="faux-faux-faux")
+    unknown = login_start(client, email="personne@exemple.tg")
 
     assert wrong.status_code == unknown.status_code == 401
     assert error_code(wrong) == error_code(unknown) == "invalid_credentials"
+    assert sender.sent == []
 
 
 def test_five_failures_lock_the_account_even_for_the_right_password(
@@ -119,9 +139,9 @@ def test_five_failures_lock_the_account_even_for_the_right_password(
 ) -> None:
     verified_account(client, sender)
     for _ in range(5):
-        login(client, password="faux-faux-faux")
+        login_start(client, password="faux-faux-faux")
 
-    locked = login(client)
+    locked = login_start(client)
 
     assert locked.status_code == 429
     assert error_code(locked) == "too_many_attempts"
@@ -141,9 +161,9 @@ def test_an_abandoned_signup_can_be_resumed(client, sender: RecordingSender) -> 
     register(client, first_name="Awa-Marie", password="un-autre-mot-de-passe")
 
     assert len(sender.sent) == 2
-    client.get("/auth/verify", params={"token": sender.last_token()})
+    assert verify_code(client).status_code == 200
     assert login(client, password="un-autre-mot-de-passe").status_code == 200
-    assert login(client, password=PASSWORD).status_code == 401
+    assert login_start(client, password=PASSWORD).status_code == 401
 
 
 def test_registration_rejects_weak_passwords_and_bad_names(client) -> None:
@@ -158,7 +178,7 @@ def test_registration_rejects_weak_passwords_and_bad_names(client) -> None:
 
 def test_registration_keeps_accents_and_apostrophes(client, sender: RecordingSender) -> None:
     register(client, first_name="Éloïse", last_name="N'Dri-Koffi")
-    client.get("/auth/verify", params={"token": sender.last_token()})
+    verify_code(client)
 
     me = client.get("/auth/me", headers=bearer(login(client))).json()
 
@@ -172,26 +192,3 @@ def test_domain_allow_list_applies_to_check_and_register(make_client, settings: 
     refused = register(client, "pirate@gmail.com")
     assert error_code(refused) == "email_domain_not_allowed"
     assert register(client, "etu@etu.univ.tg").status_code == 202
-
-
-def test_resend_sends_a_new_link_but_not_twice_in_a_row(client, sender: RecordingSender) -> None:
-    register(client)
-
-    first = client.post("/auth/resend-verification", json={"email": EMAIL})
-    second = client.post("/auth/resend-verification", json={"email": EMAIL})
-
-    assert first.status_code == second.status_code == 202
-    assert len(sender.sent) == 1
-
-
-def test_resend_reveals_nothing_about_unknown_or_verified_accounts(
-    client, sender: RecordingSender
-) -> None:
-    verified_account(client, sender)
-    sender.sent.clear()
-
-    unknown = client.post("/auth/resend-verification", json={"email": "personne@exemple.tg"})
-    verified = client.post("/auth/resend-verification", json={"email": EMAIL})
-
-    assert unknown.json() == verified.json() == {"status": "verification_sent"}
-    assert sender.sent == []

@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
@@ -22,6 +23,13 @@ class UserOut(BaseModel):
     last_name: str | None
     is_verified: bool
     needs_identity: bool
+    profile_complete: bool = False
+    gender: str | None = None
+    age: int | None = None
+    filiere: str | None = None
+    interests: list[str] = []
+    verification_status: str = "none"
+    verification_deadline: datetime | None = None
 
 
 class IdentityIn(BaseModel):

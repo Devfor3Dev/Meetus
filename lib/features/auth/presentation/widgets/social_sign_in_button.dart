@@ -8,7 +8,7 @@ enum SocialProvider { google, facebook }
 /// Bouton « Continuer avec Google » ou « Continuer avec Facebook ».
 ///
 /// Les logos sont les fichiers officiels de `assets/images/brand/`. Rien n'est
-/// redessiné : pour les remplacer, déposez vos fichiers sous les mêmes noms.
+/// si vous voulez  les remplacer, déposez vos fichiers sous les mêmes noms.
 class SocialSignInButton extends StatelessWidget {
   const SocialSignInButton({
     super.key,
@@ -18,7 +18,7 @@ class SocialSignInButton extends StatelessWidget {
 
   static const double height = 56;
 
-  /// Bleu officiel de Facebook, posé derrière le « f » blanc.
+  /// Bleu officiel de Facebook.
   static const Color _facebookBlue = Color(0xFF1877F2);
 
   final SocialProvider provider;
