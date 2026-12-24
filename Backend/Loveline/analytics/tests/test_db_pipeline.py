@@ -15,8 +15,8 @@ GOOD = {"v": 1, "cosine": 0.2, "cosine_reverse": 0.1, "interests": 0.3, "same_fi
 
 class PipelineTests(TestCase):
     def setUp(self):
-        self.v = User.objects.create_user(username="v", password="x" * 12, gender="F", age=22, profile_complete=True)
-        self.s = User.objects.create_user(username="s", password="x" * 12, gender="M", age=23, profile_complete=True)
+        self.v = User.objects.create_user(username="v", email="v@exemple.tg", password="x" * 12, gender="F", age=22, profile_complete=True)
+        self.s = User.objects.create_user(username="s", email="s@exemple.tg", password="x" * 12, gender="M", age=23, profile_complete=True)
 
     def impression(self, decision="", **kw):
         return Impression.objects.create(request_id="00000000-0000-0000-0000-000000000001", viewer=self.v, shown=self.s, position=0,

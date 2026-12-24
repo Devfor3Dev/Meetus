@@ -98,9 +98,7 @@ def complete_profile(db: Session, user: User) -> User:
     if _count(db, VerificationDocument, user) < 1 and user.verification_status != "deferred":
         missing.append("verification")
     if missing:
-        raise AppError(
-            "profile_incomplete", f"Il manque : {', '.join(missing)}.", 422
-        )
+        raise AppError("profile_incomplete", f"Il manque : {', '.join(missing)}.", 422)
     user.profile_complete = True
     db.commit()
     db.refresh(user)

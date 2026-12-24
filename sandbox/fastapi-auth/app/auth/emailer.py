@@ -19,9 +19,5 @@ class EmailSender(Protocol):
 class ConsoleEmailSender:
     def send_otp(self, to: str, first_name: str, code: str, link: str) -> None:
         logger.warning(
-            "Code de vérification pour %s (%s) : %s | ouvrir l'app : %s",
-            to,
-            first_name,
-            code,
-            link
+            "Code de vérification pour %s (%s) : %s | ouvrir l'app : %s", to, first_name, code, link
         )
