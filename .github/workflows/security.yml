@@ -39,7 +39,7 @@ jobs:
       - name: Exécuter Semgrep SAST
         run: semgrep scan --config auto --sarif --output=semgrep.sarif
       - name: Déposer le rapport SARIF dans GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: semgrep.sarif
@@ -60,7 +60,7 @@ jobs:
           output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
       - name: Déposer le rapport Trivy dans GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: 'trivy-results.sarif'
