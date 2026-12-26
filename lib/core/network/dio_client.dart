@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../storage/auth_session_store.dart';
 import 'api_config.dart';
+import 'dio_chaos_interceptor.dart';
 
 /// Clé d'option Dio marquant les requêtes publiques (connexion, renouvellement)
 
@@ -37,6 +38,7 @@ abstract class DioModule {
 
     dio.interceptors.add(CookieManager(cookieJar));
     dio.interceptors.add(AuthInterceptor(dio, sessionStore));
+    dio.interceptors.add(DioChaosInterceptor());
     return dio;
   }
 }

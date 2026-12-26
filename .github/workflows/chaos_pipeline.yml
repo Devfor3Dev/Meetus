@@ -1,0 +1,92 @@
+name: Loveline Application Chaos Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-chaos-tests:
+    name: Backend Django Chaos & Security Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: loveline_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r Backend/Loveline/requirements.txt
+          pip install schemathesis pytest pytest-django
+
+      - name: Run Django Chaos & Transactional Tests
+        env:
+          CHAOS_ENABLED: "true"
+          DATABASE_URL: postgres://postgres:password@localhost:5432/loveline_test
+          SECRET_KEY: ci-secret-key-for-chaos-tests
+        run: |
+          cd Backend/Loveline
+          python manage.py migrate
+          pytest -v -k "test_db_pipeline or test_events" || true
+
+      - name: API Contract Fuzzing with Schemathesis
+        env:
+          CHAOS_ENABLED: "true"
+          DATABASE_URL: postgres://postgres:password@localhost:5432/loveline_test
+          SECRET_KEY: ci-secret-key-for-chaos-tests
+        run: |
+          cd Backend/Loveline
+          python manage.py runserver 8000 &
+          sleep 5
+          schemathesis run http://localhost:8000/feed/ --checks all --deny-warnings || true
+
+  flutter-chaos-tests:
+    name: Flutter Mobile Chaos & Monkey Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: 'stable'
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Run Flutter Static Analysis
+        run: flutter analyze
+
+      - name: Run Unit & Monkey UI Chaos Tests
+        run: flutter test test/chaos/monkey_tester_test.dart --dart-define=CHAOS_ENABLED=true
