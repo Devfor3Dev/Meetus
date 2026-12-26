@@ -1,39 +1,34 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/palette.dart';
-
-/// Fond d'une carte tant que le média charge, ou quand il est indisponible : un dégradé propre à chaque profil,
-/// avec son initiale. Les teintes restent dans la gamme bordeaux de l'application.
+/// Fond d'une carte tant que le média charge, ou quand il est indisponible : une surface noire/sombre avec icône discrète.
 class ProfilePlaceholder extends StatelessWidget {
   const ProfilePlaceholder({super.key, required this.profileId, required this.initial});
 
   final int profileId;
   final String initial;
 
-  static const List<List<Color>> _gradients = [
-    [Palette.wine, Palette.wineDeep],
-    [Color(0xFFC2184A), Color(0xFF3A0A19)],
-    [Color(0xFF8E2A55), Color(0xFF1F0A14)],
-    [Color(0xFFB5367A), Color(0xFF2A0712)],
-    [Color(0xFF7A1F3D), Color(0xFF120508)],
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final colors = _gradients[profileId.abs() % _gradients.length];
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
-      ),
+    return Container(
+      color: const Color(0xFF141416),
       child: Center(
         child: ExcludeSemantics(
-          child: Text(
-            initial.isEmpty ? '' : String.fromCharCode(initial.runes.first).toUpperCase(),
-            style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  color: Colors.white24,
-                  fontSize: 160,
-                  fontWeight: FontWeight.w700,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.person_outline_rounded, size: 48, color: Colors.white24),
+              if (initial.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  initial,
+                  style: const TextStyle(
+                    color: Colors.white38,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
+              ],
+            ],
           ),
         ),
       ),

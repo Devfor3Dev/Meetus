@@ -10,8 +10,7 @@ import 'package:loveline/features/swipe/presentation/widgets/profile_badge_icon.
 import 'package:loveline/features/swipe/presentation/widgets/swipe_action_bar.dart';
 
 Widget host(Widget child) => MaterialApp(
-      theme: ThemeData(
-          brightness: Brightness.dark, extensions: const [LovelineColors.dark]),
+      theme: ThemeData(brightness: Brightness.dark, extensions: const [LovelineColors.dark]),
       home: Scaffold(body: Center(child: child)),
     );
 
@@ -27,23 +26,14 @@ void main() {
 
     for (final asset in assets) {
       final data = await rootBundle.load(asset);
-      expect(data.buffer.asUint8List().take(8), [
-        0x89,
-        0x50,
-        0x4E,
-        0x47,
-        0x0D,
-        0x0A,
-        0x1A,
-        0x0A,
-      ]);
+      expect(data.buffer.asUint8List().take(8), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 
       final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
       final image = (await codec.getNextFrame()).image;
       final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
       final center = ((image.height ~/ 2) * image.width + image.width ~/ 2) * 4;
-      expect(pixels!.getUint8(3), 0);
-      expect(pixels.getUint8(center + 3), 255);
+      expect(pixels!.getUint8(3), 0, reason: '$asset : le coin doit être transparent');
+      expect(pixels.getUint8(center + 3), 255, reason: '$asset : le centre doit être plein');
       image.dispose();
       codec.dispose();
     }
@@ -54,27 +44,24 @@ void main() {
       final handle = tester.ensureSemantics();
       final colors = <Color>{};
       for (final kind in BadgeKind.values) {
-        await tester.pumpWidget(host(ProfileBadgeIcon(
-            badge: ProfileBadge(kind: kind, label: 'Libellé ${kind.name}'))));
+        await tester.pumpWidget(
+            host(ProfileBadgeIcon(badge: ProfileBadge(kind: kind, label: 'Libellé ${kind.name}'))));
         expect(find.bySemanticsLabel('Libellé ${kind.name}'), findsOneWidget);
         colors.add(tester.widget<Icon>(find.byIcon(Icons.verified)).color!);
       }
-      expect(colors,
-          hasLength(BadgeKind.values.length)); // la couleur ne se répète pas
+      expect(colors, hasLength(BadgeKind.values.length)); // la couleur ne se répète pas
       handle.dispose();
     });
   });
 
   group('barre d\'action', () {
-    Finder action(String path) =>
-        find.byKey(ValueKey<String>('swipe-action-$path'));
+    Finder action(String path) => find.byKey(ValueKey<String>('swipe-action-$path'));
 
     late int pass, rewind, boost, superLike, like;
 
     setUp(() => pass = rewind = boost = superLike = like = 0);
 
-    Widget bar({bool enabled = true, int? left, bool boostActive = false}) =>
-        host(
+    Widget bar({bool enabled = true, int? left, bool boostActive = false}) => host(
           SizedBox(
             width: 360,
             child: SwipeActionBar(
@@ -90,8 +77,7 @@ void main() {
           ),
         );
 
-    testWidgets('les cinq boutons sont branchés, chacun à sa fonction',
-        (tester) async {
+    testWidgets('les cinq boutons sont branchés, chacun à sa fonction', (tester) async {
       await tester.pumpWidget(bar());
       await tester.pumpAndSettle();
 
@@ -105,9 +91,7 @@ void main() {
       expect([pass, rewind, boost, superLike, like], [1, 1, 1, 1, 1]);
     });
 
-    testWidgets(
-        'l\'ordre suit la maquette : retour, passer, j\'aime, super like, boost',
-        (tester) async {
+    testWidgets('l\'ordre suit la maquette : retour, passer, j\'aime, super like, boost', (tester) async {
       await tester.pumpWidget(bar());
       await tester.pumpAndSettle();
       final xs = [
@@ -120,19 +104,32 @@ void main() {
       expect(xs, orderedEquals([...xs]..sort()));
     });
 
-    testWidgets('passer et j\'aime sont plus gros que les trois du milieu',
-        (tester) async {
+    testWidgets('seul j\'aime est gros, les quatre autres ont la même taille', (tester) async {
       await tester.pumpWidget(bar());
       await tester.pumpAndSettle();
-      double sizeOf(String name) => tester
-          .getSize(find
-              .ancestor(of: action(name), matching: find.byType(Container))
-              .first)
-          .width;
-      expect(sizeOf(AppAssets.swipePassButton),
-          lessThan(sizeOf(AppAssets.swipeLikeButton)));
-      expect(sizeOf(AppAssets.swipeLikeButton),
-          greaterThan(sizeOf(AppAssets.swipeSuperButton)));
+      double sizeOf(String name) => tester.getSize(action(name)).width;
+
+      expect(sizeOf(AppAssets.swipeLikeButton), SwipeActionBar.bigSize);
+      for (final small in [
+        AppAssets.swipeRewindButton,
+        AppAssets.swipePassButton,
+        AppAssets.swipeSuperButton,
+        AppAssets.swipeBoostButton,
+      ]) {
+        expect(sizeOf(small), SwipeActionBar.smallSize, reason: small);
+      }
+      expect(SwipeActionBar.bigSize, greaterThan(SwipeActionBar.smallSize));
+    });
+
+    testWidgets('les boutons restent dans la largeur disponible', (tester) async {
+      await tester.pumpWidget(bar());
+      await tester.pumpAndSettle();
+      final bar0 = tester.getRect(find.byType(SwipeActionBar));
+      for (final name in [AppAssets.swipeRewindButton, AppAssets.swipeBoostButton]) {
+        final rect = tester.getRect(action(name));
+        expect(rect.left, greaterThanOrEqualTo(bar0.left));
+        expect(rect.right, lessThanOrEqualTo(bar0.right));
+      }
     });
 
     testWidgets('désactivée, elle ne répond plus', (tester) async {
@@ -149,13 +146,11 @@ void main() {
       await tester.pumpWidget(bar(left: 3));
       await tester.pumpAndSettle();
       expect(find.text('3'), findsOneWidget);
-      expect(find.bySemanticsLabel('Super like, 3 restants aujourd’hui'),
-          findsOneWidget);
+      expect(find.bySemanticsLabel('Super like, 3 restants aujourd’hui'), findsOneWidget);
 
       await tester.pumpWidget(bar(left: 1));
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Super like, 1 restant aujourd’hui'),
-          findsOneWidget);
+      expect(find.bySemanticsLabel('Super like, 1 restant aujourd’hui'), findsOneWidget);
       handle.dispose();
     });
 

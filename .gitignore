@@ -5,9 +5,11 @@ __pycache__/
 .ruff_cache/
 .venv/
 build
+sandbox/fastapi-auth/media
 .dart_tool
 coverage
 android/key.properties
 android/app/*.jks
 # Widget Preview related
 .widget_preview/
+.idea

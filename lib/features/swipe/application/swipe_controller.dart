@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/injection.dart';
 import '../data/event_tracker.dart';
+import '../data/media_cache.dart';
 import '../data/swipe_outbox.dart';
 import '../data/swipe_repository.dart';
 import '../domain/feed_preferences.dart';
@@ -128,8 +129,9 @@ class SwipeController extends Notifier<SwipeState> {
   Future<void> _start() async {
     _tracker.record('session_start');
     unawaited(_outbox.flush(_repository));
-    await Future.wait<void>(
-        [_loadPreferences(), _loadEntitlements(), _fetch()]);
+    unawaited(_loadPreferences());
+    unawaited(_loadEntitlements());
+    await _fetch();
   }
 
   Future<void> _loadPreferences() async {
@@ -166,6 +168,7 @@ class SwipeController extends Notifier<SwipeState> {
         status: deck.isEmpty ? DeckStatus.empty : DeckStatus.ready,
         clearError: true,
       );
+      _prefetchUpcomingMedia();
     } on SwipeException catch (error) {
       if (state.deck.isEmpty) {
         state = state.copyWith(
@@ -174,6 +177,23 @@ class SwipeController extends Notifier<SwipeState> {
       // Avec des profils déjà chargés, un échec du préchargement ne se voit pas : on réessaiera au prochain swipe.
     } finally {
       _fetching = false;
+    }
+  }
+
+  void _prefetchUpcomingMedia() {
+    final urls = <String>[];
+    if (state.deck.current != null) {
+      for (final media in state.deck.current!.profile.media) {
+        if (media.url.isNotEmpty) urls.add(media.url);
+      }
+    }
+    for (final item in state.deck.upcoming(8)) {
+      for (final media in item.profile.media) {
+        if (media.url.isNotEmpty) urls.add(media.url);
+      }
+    }
+    if (urls.isNotEmpty) {
+      getIt<MediaCache>().prefetchAll(urls);
     }
   }
 
@@ -236,6 +256,7 @@ class SwipeController extends Notifier<SwipeState> {
       deck: deck,
       status: deck.isEmpty ? DeckStatus.loading : DeckStatus.ready,
     );
+    _prefetchUpcomingMedia();
     if (deck.needsMore) unawaited(_fetch());
   }
 

@@ -125,7 +125,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 fillColor: scheme.surface,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 enabledBorder: border(error == null ? scheme.outline : scheme.error, 1.5),
-                focusedBorder: border(error == null ? scheme.primary : scheme.error, 2),
+                focusedBorder: border(error == null ? Colors.white70 : scheme.error, 2),
                 suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                 suffixIcon: widget.obscureText
                     ? Padding(
@@ -163,7 +163,7 @@ class _VisibilityToggle extends StatelessWidget {
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        foregroundColor: theme.colorScheme.primary,
+        foregroundColor: Colors.white,
         textStyle: theme.textTheme.labelLarge,
       ),
       child: Text(obscured ? 'Afficher' : 'Masquer'),

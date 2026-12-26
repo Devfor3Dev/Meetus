@@ -43,7 +43,7 @@ class AuthStepScaffold extends StatelessWidget {
                 if (onBack != null)
                   TextLinkButton(
                     label: 'Retour',
-                    color: theme.colorScheme.primary,
+                    color: Colors.white,
                     onPressed: onBack,
                   ),
               ],

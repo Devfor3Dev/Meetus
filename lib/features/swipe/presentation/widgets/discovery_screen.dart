@@ -1,10 +1,38 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/palette.dart';
-import '../../../../core/widgets/glow_background.dart';
 import '../../domain/swipe_models.dart';
+import 'media_surface.dart';
+import 'profile_headline.dart';
+import 'swipe_metrics.dart';
 
+/// Libellé de présence : « En ligne », ou depuis quand la personne est passée. `null` quand on ne
+/// sait pas ou que c'est trop vieux pour être utile.
+String? presenceLabel(SwipeProfile profile, {DateTime? now}) {
+  if (profile.isOnline) return 'En ligne';
+  final last = profile.lastActiveAt;
+  if (last == null) return null;
+  final ago = (now ?? DateTime.now()).difference(last);
+  if (ago.isNegative || ago.inMinutes < 1) return 'En ligne';
+  if (ago.inMinutes < 60) return 'Actif il y a ${ago.inMinutes} min';
+  if (ago.inHours < 24) return 'Actif il y a ${ago.inHours} h';
+  if (ago.inDays < 7) return 'Actif il y a ${ago.inDays} j';
+  return null;
+}
+
+/// Vrai pour les profils en ligne ou passés dans les dernières 24 h.
+bool isRecentlyActive(SwipeProfile profile, {DateTime? now}) {
+  if (profile.isOnline) return true;
+  final last = profile.lastActiveAt;
+  if (last == null) return false;
+  return (now ?? DateTime.now()).difference(last).inHours < 24;
+}
+
+/// L'onglet Explorer, calqué sur la maquette du milieu (celle qui avait l'étincelle).
+///
+/// En haut, deux pastilles accolées : « Likes reçus » et « Top Picks » (la sélectionnée est blanche).
+/// Dessous, « Recently Active » puis « Recommended » en grille de deux colonnes (cartes de
+/// 170 × 222 pt, rayon 18, bord clair), prénom et âge en bas, point vert et présence au-dessus.
 class DiscoveryScreen extends StatefulWidget {
   const DiscoveryScreen({
     super.key,
@@ -22,199 +50,121 @@ class DiscoveryScreen extends StatefulWidget {
 }
 
 class _DiscoveryScreenState extends State<DiscoveryScreen> {
+  static const int _collapsedCount = 4;
+
   bool _showLikes = false;
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
-    final active = widget.recommendations
-        .where((item) =>
-            item.profile.isOnline || item.profile.lastActiveAt != null)
-        .toList()
-      ..sort((a, b) => (b.profile.lastActiveAt ?? DateTime(0))
-          .compareTo(a.profile.lastActiveAt ?? DateTime(0)));
+    final top = MediaQuery.paddingOf(context).top;
+    final profiles = [for (final item in widget.recommendations) item.profile];
+    final recent = profiles.where(isRecentlyActive).take(4).toList();
+    final canExpand = profiles.length > _collapsedCount;
+    final recommended = _expanded ? profiles : profiles.take(_collapsedCount).toList();
+    final likes = widget.givenLikes;
 
-    return GlowBackground(
-      progress: 0.62,
-      child: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _SectionPill(
-                  label: 'Likes reçus',
-                  icon: widget.canViewLikes
-                      ? Icons.favorite_rounded
-                      : Icons.lock_rounded,
-                  selected: _showLikes,
-                  onTap: () => setState(() => _showLikes = true),
+    return ColoredBox(
+      color: Palette.darkBackground,
+      child: CustomScrollView(
+        physics: const ClampingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(top: top),
+              child: Center(
+                child: _Toggle(
+                  likesSelected: _showLikes,
+                  onChanged: (likesSelected) => setState(() => _showLikes = likesSelected),
                 ),
-                const SizedBox(width: 8),
-                _SectionPill(
-                  label: 'Top Picks',
-                  icon: Icons.auto_awesome_rounded,
-                  selected: !_showLikes,
-                  onTap: () => setState(() => _showLikes = false),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: _showLikes ? _likesContent() : _topPicksContent(active),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _likesContent() {
-    if (!widget.canViewLikes) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.lock_rounded, size: 42, color: Palette.flame),
-              const SizedBox(height: 16),
-              const Text(
-                'Découvre qui t’a liké',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Cette liste est réservée aux abonnés.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white.withAlpha(0xB3)),
-              ),
-            ],
+            ),
           ),
-        ),
-      );
-    }
-
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.all(32),
-        child: Text(
-          'Les likes reçus ne sont pas encore fournis par le service.',
-          textAlign: TextAlign.center,
-        ),
-      ),
-    );
-  }
-
-  Widget _topPicksContent(List<FeedItem> active) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SectionHeading(title: 'Recently Active'),
-          const SizedBox(height: 12),
-          if (active.isEmpty)
-            const _EmptySection(
-                message:
-                    'Les statuts apparaîtront ici dès que les profils seront actifs.')
-          else
-            SizedBox(
-              height: 190,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: active.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 12),
-                itemBuilder: (context, index) => _ProfileTile(
-                  profile: active[index].profile,
-                  width: 142,
+          if (_showLikes) ...[
+            if (!widget.canViewLikes)
+              const SliverFillRemaining(hasScrollBody: false, child: _LockedLikes())
+            else ...[
+              const SliverToBoxAdapter(child: _SectionTitle('Tes likes', topGap: 25)),
+              _Grid(profiles: likes),
+            ],
+          ] else ...[
+            if (recent.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: _SectionTitle('Recently Active', topGap: 25)),
+              _Grid(profiles: recent),
+            ],
+            if (recommended.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: _SectionTitle(
+                  'Recommended',
+                  topGap: recent.isEmpty ? 25 : 34,
+                  trailing: canExpand
+                      ? _TextAction(
+                          label: _expanded ? 'See Less' : 'See More',
+                          onTap: () => setState(() => _expanded = !_expanded),
+                        )
+                      : null,
                 ),
               ),
-            ),
-          const SizedBox(height: 24),
-          const _SectionHeading(title: 'Recommended'),
-          const SizedBox(height: 12),
-          if (widget.recommendations.isEmpty)
-            const _EmptySection(
-                message: 'Il n’y a pas encore de profils à afficher.')
-          else
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: widget.recommendations.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.72,
-              ),
-              itemBuilder: (context, index) => _ProfileTile(
-                profile: widget.recommendations[index].profile,
-              ),
-            ),
-          const SizedBox(height: 24),
-          const _SectionHeading(title: 'Tes likes'),
-          const SizedBox(height: 12),
-          if (widget.givenLikes.isEmpty)
-            const _EmptySection(
-                message: 'Les profils que tu aimes apparaîtront ici.')
-          else
-            SizedBox(
-              height: 190,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: widget.givenLikes.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 12),
-                itemBuilder: (context, index) => _ProfileTile(
-                  profile: widget.givenLikes[index],
-                  width: 142,
-                ),
-              ),
-            ),
+              _Grid(profiles: recommended),
+            ],
+          ],
+          const SliverToBoxAdapter(child: SizedBox(height: 28)),
         ],
       ),
     );
   }
 }
 
-class _SectionPill extends StatelessWidget {
-  const _SectionPill({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
+/// Deux pastilles accolées de 32 pt. Celle qui est choisie est blanche, texte noir.
+class _Toggle extends StatelessWidget {
+  const _Toggle({required this.likesSelected, required this.onChanged});
+
+  final bool likesSelected;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _TogglePill(label: 'Likes reçus', selected: likesSelected, onTap: () => onChanged(true)),
+        _TogglePill(label: 'Top Picks', selected: !likesSelected, onTap: () => onChanged(false)),
+      ],
+    );
+  }
+}
+
+class _TogglePill extends StatelessWidget {
+  const _TogglePill({required this.label, required this.selected, required this.onTap});
 
   final String label;
-  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? Colors.white : const Color(0xFF262629),
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon,
-                  size: 15, color: selected ? Colors.black : Colors.white),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected ? Colors.black : Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+        child: ExcludeSemantics(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? Colors.white : const Color(0xFF262626),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              label,
+              style: exo(14.5, FontWeight.w500, color: selected ? Colors.black : Colors.white),
+            ),
           ),
         ),
       ),
@@ -222,149 +172,211 @@ class _SectionPill extends StatelessWidget {
   }
 }
 
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title});
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text, {required this.topGap, this.trailing});
 
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-    );
-  }
-}
-
-class _EmptySection extends StatelessWidget {
-  const _EmptySection({required this.message});
-
-  final String message;
+  final String text;
+  final double topGap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF171719),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child:
-          Text(message, style: TextStyle(color: Colors.white.withAlpha(0xB3))),
-    );
-  }
-}
-
-class _ProfileTile extends StatelessWidget {
-  const _ProfileTile({required this.profile, this.width});
-
-  final SwipeProfile profile;
-  final double? width;
-
-  @override
-  Widget build(BuildContext context) {
-    final poster = profile.media.first.posterUrl;
-    return SizedBox(
-      width: width,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (poster != null && poster.isNotEmpty)
-              CachedNetworkImage(
-                imageUrl: poster,
-                fit: BoxFit.cover,
-                errorWidget: (context, url, error) => _placeholder(),
-              )
-            else
-              _placeholder(),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xE6000000)],
-                ),
-              ),
-            ),
-            if (presenceLabel(profile) case final String label)
-              Positioned(
-                top: 8,
-                left: 8,
-                child: _PresenceBadge(label: label, online: profile.isOnline),
-              ),
-            Positioned(
-              left: 10,
-              right: 8,
-              bottom: 10,
-              child: Text(
-                profile.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _placeholder() => const ColoredBox(
-        color: Color(0xFF29292D),
-        child: Center(
-            child:
-                Icon(Icons.person_rounded, size: 42, color: Color(0xFF85858A))),
-      );
-}
-
-class _PresenceBadge extends StatelessWidget {
-  const _PresenceBadge({required this.label, required this.online});
-
-  final String label;
-  final bool online;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xCC0B0B0C),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(SwipeMetrics.screenPadding, topGap, SwipeMetrics.screenPadding, 17),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (online) ...[
-            const Icon(Icons.circle, size: 7, color: Palette.online),
-            const SizedBox(width: 4),
-          ],
-          Text(label,
-              style:
-                  const TextStyle(fontSize: 10, fontWeight: FontWeight.w500)),
+          Expanded(child: Text(text, style: exo(20.5, FontWeight.w700, height: 1.2))),
+          if (trailing != null) trailing!,
         ],
       ),
     );
   }
 }
 
-String? presenceLabel(SwipeProfile profile, {DateTime? now}) {
-  if (profile.isOnline) return 'En ligne';
-  final lastActive = profile.lastActiveAt;
-  if (lastActive == null) return null;
+class _TextAction extends StatelessWidget {
+  const _TextAction({required this.label, required this.onTap});
 
-  final elapsed = (now ?? DateTime.now()).difference(lastActive);
-  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'Actif à l’instant';
-  if (elapsed.inHours < 1) return 'Actif il y a ${elapsed.inMinutes} min';
-  if (elapsed.inHours < 24) return 'Vu il y a ${elapsed.inHours} h';
+  final String label;
+  final VoidCallback onTap;
 
-  final local = lastActive.toLocal();
-  final day = local.day.toString().padLeft(2, '0');
-  final month = local.month.toString().padLeft(2, '0');
-  final hour = local.hour.toString().padLeft(2, '0');
-  final minute = local.minute.toString().padLeft(2, '0');
-  return 'Vu le $day/$month à $hour:$minute';
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(label, style: exo(13, FontWeight.w400)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Grid extends StatelessWidget {
+  const _Grid({required this.profiles});
+
+  final List<SwipeProfile> profiles;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: SwipeMetrics.screenPadding),
+      sliver: SliverGrid(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 19,
+          crossAxisSpacing: 17,
+          childAspectRatio: 170.5 / 222,
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => _ProfileTile(
+            key: ValueKey<int>(profiles[index].id),
+            profile: profiles[index],
+          ),
+          childCount: profiles.length,
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileTile extends StatelessWidget {
+  const _ProfileTile({super.key, required this.profile});
+
+  final SwipeProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final presence = presenceLabel(profile);
+    final online = profile.isOnline;
+
+    return Semantics(
+      label: [profile.headline, if (presence != null) presence].join(', '),
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0x1AFFFFFF)),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                MediaSurface(profile: profile, media: profile.lead, player: null),
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 130,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [Color(0xD9000000), Color(0x00000000)],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 14,
+                  right: 48,
+                  bottom: 12,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (presence != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Row(
+                            children: [
+                              if (online) ...[
+                                const DecoratedBox(
+                                  decoration:
+                                      BoxDecoration(shape: BoxShape.circle, color: Palette.online),
+                                  child: SizedBox(width: 7, height: 7),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  presence,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: exo(10.5, FontWeight.w400,
+                                      color: Colors.white.withAlpha(0xB3), height: 1.2),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Text(
+                        profile.headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: exo(17.5, FontWeight.w600, height: 1.2),
+                      ),
+                    ],
+                  ),
+                ),
+                const Positioned(
+                  right: 14,
+                  bottom: 13,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0x8C3A3A3C)),
+                    child: SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: Icon(Icons.star_rounded, size: 17, color: Color(0xFF2AA9F0)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LockedLikes extends StatelessWidget {
+  const _LockedLikes();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 40),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1C1C1E)),
+            child: const Icon(Icons.lock_rounded, color: Colors.white, size: 28),
+          ),
+          const SizedBox(height: 20),
+          Text('Découvre qui t’a liké',
+              textAlign: TextAlign.center, style: exo(20.5, FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text(
+            'Cette liste est réservée aux abonnés.',
+            textAlign: TextAlign.center,
+            style: exo(15, FontWeight.w400, color: Colors.white.withAlpha(0xB3), height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
 }

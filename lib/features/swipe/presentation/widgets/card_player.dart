@@ -6,7 +6,7 @@ import 'package:video_player/video_player.dart';
 import '../../data/media_cache.dart';
 import '../../domain/swipe_models.dart';
 
-/// Lecteur d'une vidéo de profil. Un par carte visible ou sur le point de l'être.
+/// Lecteur d'une vidéo de profil. Il est créé et libéré par le `VideoPool`, jamais directement par un widget.
 ///
 /// Boucle en silence (le son se réactive d'un bouton), se prépare avant d'être visible pour démarrer sans attente, et
 /// lit depuis le disque quand le fichier est en cache : une vidéo vue plusieurs fois n'est téléchargée qu'une fois.
@@ -40,7 +40,10 @@ class CardPlayer extends ChangeNotifier {
 
   bool get muted => _muted;
 
-  /// Télécharge (ou retrouve en cache) la vidéo et l'initialise, sans la lancer. Sans effet pour une photo.
+  bool get disposed => _disposed;
+
+  /// Télécharge (ou retrouve en cache) la vidéo et initialise le décodeur, sans la lancer. Le lecteur est calé
+  /// sur la première image : le jour où la carte devient visible, `play()` démarre sans écran noir.
   Future<void> prepare() async {
     if (!media.isVideo || _controller != null || _initializing || _disposed || _failed) return;
     if (media.url.isEmpty) {
@@ -62,6 +65,12 @@ class CardPlayer extends ChangeNotifier {
       }
       await controller.setLooping(true);
       await controller.setVolume(_muted ? 0 : 1);
+      // Force le rendu de la première image : sans ça, certains Android affichent du noir jusqu'au `play()`.
+      await controller.seekTo(Duration.zero);
+      if (_disposed) {
+        await controller.dispose();
+        return;
+      }
       controller.addListener(_onTick);
       _controller = controller;
       if (_active && !_userPaused) await _play();
@@ -76,6 +85,7 @@ class CardPlayer extends ChangeNotifier {
 
   /// La carte devient visible : on lance la lecture, sauf si la personne l'a mise en pause.
   void activate() {
+    if (_disposed) return;
     _active = true;
     if (!ready) {
       unawaited(prepare());
@@ -85,6 +95,7 @@ class CardPlayer extends ChangeNotifier {
   }
 
   /// La carte n'est plus visible (changement de profil, application en arrière-plan, fiche ouverte).
+  /// Le décodeur reste alloué : c'est le pool qui décide de le libérer.
   void deactivate() {
     _active = false;
     _controller?.pause();
@@ -111,7 +122,7 @@ class CardPlayer extends ChangeNotifier {
 
   Future<void> _play() async {
     final controller = _controller;
-    if (controller == null) return;
+    if (controller == null || _disposed) return;
     await controller.play();
     if (!_playLogged) {
       _playLogged = true;

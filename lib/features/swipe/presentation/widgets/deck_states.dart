@@ -77,7 +77,7 @@ class DeckError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.wifi_off_rounded, size: 48, color: theme.colorScheme.primary),
+            Icon(Icons.wifi_off_rounded, size: 48, color: Colors.white),
             const SizedBox(height: 16),
             Text(message, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
             const SizedBox(height: 24),

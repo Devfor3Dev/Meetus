@@ -8,6 +8,10 @@ import 'package:injectable/injectable.dart';
 ///
 /// Pourquoi : la data mobile coûte cher. Une vidéo qu'on regarde en boucle ne doit être téléchargée qu'une fois, et
 /// la suivante doit être prête avant qu'on swipe. Le cache est borné : 60 fichiers au plus, et ils expirent au bout de trois jours.
+///
+/// Le téléchargement à l'avance ne réserve aucun décodeur : c'est le `VideoPool` qui s'en occupe, et seulement
+/// pour la carte courante, la suivante et la précédente. Le serveur diffuse des vidéos réencodées d'environ 2 Mo : on
+/// les télécharge en entier, `flutter_cache_manager` ne sait pas s'arrêter au premier mégaoctet.
 @lazySingleton
 class MediaCache {
   MediaCache()
@@ -19,7 +23,14 @@ class MediaCache {
           ),
         );
 
+  /// Deux téléchargements à la fois : assez pour que la suivante soit prête, pas assez pour saturer
+  /// une connexion 4G faible pendant qu'on regarde une vidéo.
+  static const int maxParallelPrefetch = 2;
+
   final CacheManager manager;
+
+  final List<String> _pending = [];
+  final Set<String> _running = {};
 
   /// Fichier local de ce média, téléchargé au besoin. Retourne null si le téléchargement échoue : l'appelant
   /// peut alors lire directement l'adresse, ou afficher la vignette.
@@ -34,8 +45,25 @@ class MediaCache {
   }
 
   /// Lance le téléchargement sans attendre le résultat. Sert à préparer les profils suivants.
-  void prefetch(String url) {
-    if (url.isEmpty) return;
-    manager.getSingleFile(url).then((_) {}, onError: (Object _) {});
+  void prefetch(String url) => prefetchAll([url]);
+
+  /// Remplace la file d'attente par ces adresses, de la plus proche à la plus lointaine. Celles qu'on a déjà
+  /// dépassées en swipant sont abandonnées, celles qui téléchargent déjà continuent.
+  void prefetchAll(List<String> urls) {
+    _pending
+      ..clear()
+      ..addAll(urls.where((url) => url.isNotEmpty && !_running.contains(url)));
+    _pump();
+  }
+
+  void _pump() {
+    while (_running.length < maxParallelPrefetch && _pending.isNotEmpty) {
+      final url = _pending.removeAt(0);
+      _running.add(url);
+      manager.getSingleFile(url).then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+        _running.remove(url);
+        _pump();
+      });
+    }
   }
 }

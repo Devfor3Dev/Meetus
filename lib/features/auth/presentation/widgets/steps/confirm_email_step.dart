@@ -29,7 +29,7 @@ class ConfirmEmailStep extends ConsumerWidget {
           const SizedBox(height: 4),
           TextLinkButton(
             label: "Modifier l'adresse",
-            color: theme.colorScheme.primary,
+            color: Colors.white,
             onPressed: controller.editEmail,
           ),
         ],

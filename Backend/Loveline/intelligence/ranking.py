@@ -75,6 +75,7 @@ class Person:
     filiere_id: int | None
     likes_received: int = 0
     views: int = 0
+    boosted: bool = False
 
 
 FEATURES_VERSION = 1

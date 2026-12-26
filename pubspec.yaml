@@ -35,6 +35,15 @@ dependencies:
   path: ^1.9.0
   cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.4.1
+  audioplayers: any
+  record: any
+  local_auth: any
+  flutter_local_notifications: any
+  timezone: any
+  web_socket_channel: any
+  livekit_client: ^2.15.0
+  extended_text_field: ^17.0.0
+  extended_text_library: ^12.0.1
 
 dev_dependencies:
   flutter_test:
@@ -46,12 +55,19 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/images/
     - assets/images/onboarding/
     - assets/images/brand/
     - assets/images/faculties/
     - assets/images/gender/
+    - assets/images/chat/
     - assets/icons/
+    - assets/icons/nav/
     - assets/lottie/
+    - assets/video/
+    - assets/emoji/
+    - assets/audio/
+    - assets/
   fonts:
     - family: Exo2
       fonts:

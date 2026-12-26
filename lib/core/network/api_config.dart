@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 ///  lancement sur émulateur Android :
 /// `flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=xxx.apps.googleusercontent.com`
 ///
-/// Attention! n'écrivez jamais l'identifiant de google dans un widget
+/// Attention! n'écrivez jamais l'identifiant de google dans un widgets
 abstract final class ApiConfig {
   /// 10.0.2.2 est l'alias de « localhost de la machine hôte » dans l'émulateur
   /// Android. Sur un vrai tel, passe l'adresse de ta machine ou un tunnel.

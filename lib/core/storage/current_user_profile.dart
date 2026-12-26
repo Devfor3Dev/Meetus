@@ -7,12 +7,16 @@ class CurrentUserProfile {
     required this.email,
     this.firstName,
     this.lastName,
+    this.gender,
   });
 
   final String id;
   final String email;
   final String? firstName;
   final String? lastName;
+
+  /// `F` ou `M`, comme dans l'API. La messagerie s'en sert : c'est la fille qui écrit en premier.
+  final String? gender;
 
   String get fullName => [firstName, lastName].whereType<String>().join(' ');
 }

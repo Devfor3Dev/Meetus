@@ -1,0 +1,3 @@
+Sons chat_receive / chat_send / chat_notify : Android Open Source Project (frameworks/base, data/sounds),
+licence Apache 2.0, https://www.apache.org/licenses/LICENSE-2.0
+Convertis en mp3. Remplacez-les par vos propres fichiers en gardant les noms.

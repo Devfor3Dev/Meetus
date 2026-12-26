@@ -38,6 +38,15 @@ class Settings(BaseSettings):
     # ce sera un stockage objet, pas le disque du serveur.
     media_dir: str = "./media"
 
+    # Appels voix et vidéo : serveur LiveKit (`docker compose up livekit` en local, clés de dev).
+    livekit_url: str = "ws://10.0.2.2:7880"
+    livekit_api_key: str = "devkey"
+    livekit_api_secret: str = "secret-livekit-de-dev-0123456789abcdef"  # noqa: S105
+
+    # Push : projet Firebase et fichier de compte de service. Vide : les push restent dans les logs.
+    fcm_project_id: str = ""
+    fcm_credentials_file: str = ""
+
     max_failed_logins: int = 5
     login_lock_seconds: int = 10 * 60
 

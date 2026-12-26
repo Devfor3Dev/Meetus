@@ -77,7 +77,6 @@ class _OtpStepState extends ConsumerState<OtpStep> with WidgetsBindingObserver {
 
     final state = ref.watch(authFlowControllerProvider);
     final controller = ref.read(authFlowControllerProvider.notifier);
-    final theme = Theme.of(context);
     final canResend = state.resendSeconds == 0 && !state.isLoading;
 
     return AuthStepScaffold(
@@ -104,12 +103,12 @@ class _OtpStepState extends ConsumerState<OtpStep> with WidgetsBindingObserver {
             label: canResend
                 ? 'Je n’ai rien reçu, renvoyer le code'
                 : 'Renvoyer le code dans ${state.resendSeconds} s',
-            color: theme.colorScheme.primary,
+            color: Colors.white,
             onPressed: canResend ? controller.resendOtp : null,
           ),
           TextLinkButton(
             label: 'Modifier l’adresse',
-            color: theme.colorScheme.primary,
+            color: Colors.white,
             onPressed: controller.editEmail,
           ),
         ],
@@ -121,7 +120,7 @@ class _OtpStepState extends ConsumerState<OtpStep> with WidgetsBindingObserver {
             child: LottieAsset(
               name: AppAssets.lottieEmail,
               height: 120,
-              fallback: Icon(Icons.mark_email_read_outlined, size: 56, color: theme.colorScheme.primary),
+              fallback: const Icon(Icons.mark_email_read_outlined, size: 56, color: Colors.white70),
             ),
           ),
           const SizedBox(height: 16),
@@ -137,7 +136,7 @@ class _OtpStepState extends ConsumerState<OtpStep> with WidgetsBindingObserver {
               Expanded(
                 child: TextLinkButton(
                   label: 'Coller le code',
-                  color: theme.colorScheme.primary,
+                  color: Colors.white,
                   onPressed: state.isLoading ? null : _paste,
                 ),
               ),
@@ -145,8 +144,7 @@ class _OtpStepState extends ConsumerState<OtpStep> with WidgetsBindingObserver {
               Expanded(
                 child: TextLinkButton(
                   label: 'Ouvrir ma messagerie',
-                  color: theme.colorScheme.primary,
-
+                  color: Colors.white,
                   onPressed: _openMail,
                 ),
               ),

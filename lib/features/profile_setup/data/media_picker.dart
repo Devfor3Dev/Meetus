@@ -17,10 +17,10 @@ class MediaPicker {
   Future<File?> pickVideo({required bool fromCamera}) async {
     final picked = await _picker.pickVideo(
       source: fromCamera ? ImageSource.camera : ImageSource.gallery,
-      // Ne limite que l'enregistrement : une vidéo de la galerie est contrôlée ensuite.
       maxDuration: MediaRules.maxVideoDuration,
     );
-    return picked == null ? null : File(picked.path);
+    final path = picked?.path;
+    return path == null ? null : File(path);
   }
 
   /// Galerie : plusieurs photos d'un coup, dans la limite des places restantes.
@@ -28,7 +28,8 @@ class MediaPicker {
     if (limit <= 0) return const [];
     if (limit == 1) {
       final single = await _picker.pickImage(source: ImageSource.gallery);
-      return single == null ? const [] : [File(single.path)];
+      final path = single?.path;
+      return path == null ? const [] : [File(path)];
     }
     final picked = await _picker.pickMultiImage(limit: limit);
     return picked.map((x) => File(x.path)).toList();
@@ -36,7 +37,8 @@ class MediaPicker {
 
   Future<File?> takePhoto() async {
     final picked = await _picker.pickImage(source: ImageSource.camera);
-    return picked == null ? null : File(picked.path);
+    final path = picked?.path;
+    return path == null ? null : File(path);
   }
 
   /// Durée d'une vidéo, après l'avoir lue, on la libère tout de suite: un décodeur vidéo coûte cher

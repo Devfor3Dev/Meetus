@@ -47,7 +47,7 @@ class SetupScaffold extends StatelessWidget {
                 const BrandLogo(),
                 const Spacer(),
                 if (onBack != null)
-                  TextLinkButton(label: 'Retour', color: theme.colorScheme.primary, onPressed: onBack),
+                  TextLinkButton(label: 'Retour', color: Colors.white, onPressed: onBack),
               ],
             ),
           ),

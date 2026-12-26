@@ -4,10 +4,16 @@ import 'package:flutter/services.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/theme/palette.dart';
 import '../../../../core/widgets/pressable.dart';
+import 'swipe_metrics.dart';
 
-/// Les cinq boutons d'action flottent au bas de la photo, juste au-dessus de la navigation.
+/// Les cinq boutons sous la carte, dans l'ordre des maquettes : retour, passer, j'aime (le gros),
+/// super like, boost. Les ronds sont les PNG découpés dans la planche de référence : on ne
+/// redessine ni dégradé ni pictogramme.
 ///
-/// Les cinq actions reprennent les cercles colorés de la maquette : retour, passer, j'aime, super like et boost.
+/// Positions relevées sur la maquette : le gros bouton (62 pt) au centre, les quatre autres (52 pt)
+/// à ±20,1 % et ±37,5 % de la largeur. Le bas du gros bouton est à 9 pt au-dessus de la barre du bas.
+/// Le parent la place avec `Positioned(left: 0, right: 0, bottom: SwipeMetrics.buttonsBottom)`.
+///
 /// Le super like affiche ce qu'il en reste, le boost s'illumine tant qu'il est actif.
 class SwipeActionBar extends StatelessWidget {
   const SwipeActionBar({
@@ -22,6 +28,9 @@ class SwipeActionBar extends StatelessWidget {
     this.boostActive = false,
   });
 
+  static const double bigSize = SwipeMetrics.bigButton;
+  static const double smallSize = SwipeMetrics.smallButton;
+
   final VoidCallback onPass;
   final VoidCallback onRewind;
   final VoidCallback onBoost;
@@ -31,7 +40,7 @@ class SwipeActionBar extends StatelessWidget {
   /// False pendant qu'une action attend le serveur, ou quand il n'y a pas de profil.
   final bool enabled;
 
-  /// Super likes restants aujourd'hui (null = illimité, ou pas encore connu : aucun compteur n'est alors affiché).
+  /// Super likes restants aujourd'hui (null = illimité, ou pas encore connu : aucun compteur).
   final int? superLikesRemaining;
   final bool boostActive;
 
@@ -42,54 +51,80 @@ class SwipeActionBar extends StatelessWidget {
     final left = superLikesRemaining;
     VoidCallback? guard(VoidCallback action) => enabled ? action : null;
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        _RoundButton(
-          label: 'Retour : annuler mon dernier choix',
-          size: 40,
-          iconSize: 22,
-          asset: AppAssets.swipeRewindButton,
-          icon: Icons.replay_rounded,
-          onPressed: guard(onRewind),
-        ),
-        _RoundButton(
-          label: 'Passer',
-          size: 40,
-          iconSize: 22,
-          asset: AppAssets.swipePassButton,
-          icon: Icons.close_rounded,
-          onPressed: guard(onPass),
-        ),
-        _RoundButton(
-          label: 'J’aime',
-          size: 56,
-          iconSize: 28,
-          asset: AppAssets.swipeLikeButton,
-          icon: Icons.favorite_rounded,
-          onPressed: guard(onLike),
-        ),
-        _RoundButton(
-          label: left == null
-              ? 'Super like'
-              : 'Super like, $left restant${left > 1 ? 's' : ''} aujourd’hui',
-          size: 40,
-          iconSize: 22,
-          asset: AppAssets.swipeSuperButton,
-          icon: Icons.star_rounded,
-          badge: left == null ? null : '$left',
-          onPressed: guard(onSuperLike),
-        ),
-        _RoundButton(
-          label: boostActive ? 'Boost actif' : 'Boost : pousser mon profil',
-          size: 40,
-          iconSize: 22,
-          asset: AppAssets.swipeBoostButton,
-          icon: Icons.bolt_rounded,
-          glow: boostActive ? SwipeActionBar.boostColor : null,
-          onPressed: guard(onBoost),
-        ),
-      ],
+    return SizedBox(
+      height: bigSize,
+      width: double.infinity,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final centers = buttonCenters(constraints.maxWidth, five: true);
+
+          Widget place(int slot, double size, Widget button) => Positioned(
+                left: centers[slot] - size / 2,
+                top: (bigSize - size) / 2,
+                child: button,
+              );
+
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              place(
+                0,
+                smallSize,
+                _RoundButton(
+                  label: 'Retour : annuler mon dernier choix',
+                  size: smallSize,
+                  asset: AppAssets.swipeRewindButton,
+                  onPressed: guard(onRewind),
+                ),
+              ),
+              place(
+                1,
+                smallSize,
+                _RoundButton(
+                  label: 'Passer',
+                  size: smallSize,
+                  asset: AppAssets.swipePassButton,
+                  onPressed: guard(onPass),
+                ),
+              ),
+              place(
+                2,
+                bigSize,
+                _RoundButton(
+                  label: 'J’aime',
+                  size: bigSize,
+                  asset: AppAssets.swipeLikeButton,
+                  onPressed: guard(onLike),
+                ),
+              ),
+              place(
+                3,
+                smallSize,
+                _RoundButton(
+                  label: left == null
+                      ? 'Super like'
+                      : 'Super like, $left restant${left > 1 ? 's' : ''} aujourd’hui',
+                  size: smallSize,
+                  asset: AppAssets.swipeSuperButton,
+                  badge: left == null ? null : '$left',
+                  onPressed: guard(onSuperLike),
+                ),
+              ),
+              place(
+                4,
+                smallSize,
+                _RoundButton(
+                  label: boostActive ? 'Boost actif' : 'Boost : pousser mon profil',
+                  size: smallSize,
+                  asset: AppAssets.swipeBoostButton,
+                  glow: boostActive ? boostColor : null,
+                  onPressed: guard(onBoost),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -98,9 +133,7 @@ class _RoundButton extends StatelessWidget {
   const _RoundButton({
     required this.label,
     required this.size,
-    required this.iconSize,
     required this.asset,
-    required this.icon,
     required this.onPressed,
     this.badge,
     this.glow,
@@ -108,9 +141,7 @@ class _RoundButton extends StatelessWidget {
 
   final String label;
   final double size;
-  final double iconSize;
   final String asset;
-  final IconData icon;
   final String? badge;
   final Color? glow;
   final VoidCallback? onPressed;
@@ -122,78 +153,60 @@ class _RoundButton extends StatelessWidget {
 
     final shadow = glow != null
         ? [BoxShadow(color: glow!.withAlpha(0x99), blurRadius: 18)]
-        : const [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 12,
-              offset: Offset(0, 4),
-            ),
-          ];
+        : const [BoxShadow(color: Color(0x40000000), blurRadius: 10, offset: Offset(0, 3))];
 
-    // La zone tactile fait au moins 48 px même pour les petits boutons de 46.
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      child: Opacity(
-        opacity: disabled ? 0.4 : 1,
-        child: Pressable(
-          onPressed: onPressed == null
-              ? null
-              : () {
-                  HapticFeedback.lightImpact();
-                  onPressed!();
-                },
-          semanticLabel: label,
-          borderRadius: BorderRadius.circular(size),
-          pressedScale: 0.9,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
+    return Opacity(
+      opacity: disabled ? 0.45 : 1,
+      child: Pressable(
+        onPressed: onPressed == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                onPressed!();
+              },
+        semanticLabel: label,
+        borderRadius: BorderRadius.circular(size),
+        pressedScale: 0.9,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: shadow),
+              child: Image.asset(
+                key: ValueKey<String>('swipe-action-$asset'),
+                asset,
                 width: size,
                 height: size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: shadow,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (context, error, stackTrace) => DecoratedBox(
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Palette.flame),
+                  child: SizedBox(width: size, height: size),
                 ),
-                child: Image.asset(
-                  key: ValueKey<String>('swipe-action-$asset'),
-                  asset,
-                  width: size,
-                  height: size,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Icon(
-                    icon,
-                    size: iconSize,
-                    color: Colors.white,
+              ),
+            ),
+            if (badge != null)
+              Positioned(
+                top: -2,
+                right: -2,
+                child: ExcludeSemantics(
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Palette.superLike,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: theme.scaffoldBackgroundColor, width: 2),
+                    ),
+                    child: Text(badge!, style: exo(11, FontWeight.w600, height: 1)),
                   ),
                 ),
               ),
-              if (badge != null)
-                Positioned(
-                  top: -2,
-                  right: -2,
-                  child: ExcludeSemantics(
-                    child: Container(
-                      constraints:
-                          const BoxConstraints(minWidth: 18, minHeight: 18),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Palette.superLike,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                            color: theme.scaffoldBackgroundColor, width: 2),
-                      ),
-                      child: Text(
-                        badge!,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                            color: Colors.white, fontSize: 11, height: 1),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );

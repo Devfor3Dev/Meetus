@@ -76,7 +76,6 @@ class _IdentityStepState extends ConsumerState<IdentityStep> {
   Widget build(BuildContext context) {
     final state = ref.watch(authFlowControllerProvider);
     final controller = ref.read(authFlowControllerProvider.notifier);
-    final theme = Theme.of(context);
 
     return AuthStepScaffold(
       title: 'Comment tu\nt’appelles\u00a0?',
@@ -94,7 +93,7 @@ class _IdentityStepState extends ConsumerState<IdentityStep> {
             const SizedBox(height: 4),
             TextLinkButton(
               label: 'Utiliser un autre compte',
-              color: theme.colorScheme.primary,
+              color: Colors.white,
               onPressed: state.isLoading ? null : controller.switchAccount,
             ),
           ],
