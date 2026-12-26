@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Monkey Testing Harness : simule un utilisateur frénétique qui interagit
 /// à très haute fréquence avec l'UI (tap rapides, glissements chaotiques, retours).
 void main() {
-  testWidgets('Monkey Testing UI Chaos — Rapid Interaction Stress Test', (tester) async {
+  testWidgets('Monkey Testing UI Chaos: Rapid Interaction Stress Test', (tester) async {
     // 1. Construit un widget sous test
     await tester.pumpWidget(
       MaterialApp(
